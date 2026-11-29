@@ -4186,6 +4186,11 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
         } else {
             emojiGridView.setItemAnimator(null);
         }
+        // MilliyGram: katta ro'yxatda DiffUtil asosiy oqimni soniyalab band qiladi (kuchsiz telefonlarda ANR).
+        // Bunday holatda butun ro'yxat bir martada yangilanadi.
+        if (diff && (long) prevRowHashCodes.size() + rowHashCodes.size() > MG_MAX_DIFF_ROWS) {
+            diff = false;
+        }
         if (diff) {
             DiffUtil.calculateDiff(new DiffUtil.Callback() {
                 @Override
@@ -5016,6 +5021,7 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
         }
     }
 
+    private static final int MG_MAX_DIFF_ROWS = 1200;
     private final Runnable updateRows = () -> updateRows(true, true);
     private final Runnable updateRowsDelayed = () -> {
         NotificationCenter.getGlobalInstance().removeDelayed(updateRows);

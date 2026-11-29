@@ -263,6 +263,7 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Emoji oynasi kuchsiz telefonlarda qotib qolmaydi",
             "Telegram Stars bo'limi Play Market versiyasida ham ko'rinadi",
             "O'chirishda tanlov: xabar faylini ham o'chirish yoki faqat faylni o'chirish",
             "Telefondagi buzilgan video nusxasi avtomatik qayta yuklanadi",
