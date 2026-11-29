@@ -144,10 +144,20 @@ public class MgLockScreen extends Dialog {
         final int baseTop = AndroidUtilities.dp(36), baseBottom = AndroidUtilities.dp(16);
         windowView.setOnApplyWindowInsetsListener((v, insets) -> {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
-            lp.topMargin = baseTop + insets.getSystemWindowInsetTop();
-            lp.bottomMargin = baseBottom + insets.getSystemWindowInsetBottom();
-            lp.leftMargin = insets.getSystemWindowInsetLeft();
-            lp.rightMargin = insets.getSystemWindowInsetRight();
+            int top = insets.getSystemWindowInsetTop(), bottom = insets.getSystemWindowInsetBottom();
+            int left = insets.getSystemWindowInsetLeft(), right = insets.getSystemWindowInsetRight();
+            if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                // kamera kesimi (notch) — telefon yotqizilganda ham tugmalar uning ostiga tushmaydi
+                android.view.DisplayCutout cut = insets.getDisplayCutout();
+                top = Math.max(top, cut.getSafeInsetTop());
+                bottom = Math.max(bottom, cut.getSafeInsetBottom());
+                left = Math.max(left, cut.getSafeInsetLeft());
+                right = Math.max(right, cut.getSafeInsetRight());
+            }
+            lp.topMargin = baseTop + top;
+            lp.bottomMargin = baseBottom + bottom;
+            lp.leftMargin = left;
+            lp.rightMargin = right;
             content.setLayoutParams(lp);
             return insets;
         });
