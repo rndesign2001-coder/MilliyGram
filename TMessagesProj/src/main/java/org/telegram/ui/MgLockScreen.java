@@ -575,13 +575,19 @@ public class MgLockScreen extends Dialog {
         // MilliyGram: to'liq ekran — status bar va navigatsiya paneli shaffof, fon butun ekranni qoplaydi
         params.flags |= WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
         params.flags &= ~(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-        if (Build.VERSION.SDK_INT >= 28) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Android 15+ uchun tavsiya etilgan rejim (SHORT_EDGES eskirgan)
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        } else if (Build.VERSION.SDK_INT >= 28) {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         window.setAttributes(params);
         try {
-            window.setStatusBarColor(0);
-            window.setNavigationBarColor(0);
+            if (Build.VERSION.SDK_INT < 35) {
+                // Android 15+ da tizim panellari doim shaffof (edge-to-edge), rang berish kerak emas
+                window.setStatusBarColor(0);
+                window.setNavigationBarColor(0);
+            }
             if (Build.VERSION.SDK_INT >= 29) {
                 window.setNavigationBarContrastEnforced(false);
                 window.setStatusBarContrastEnforced(false);
