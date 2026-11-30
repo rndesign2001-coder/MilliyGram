@@ -277,6 +277,8 @@ public class BitmapsCache {
                             } catch (Exception e) {
 
                             }
+                            // MilliyGram: massiv umumiy (sharedTools) — yo'q qilingan bitmap keyingi keshda qayta ishlatilmasin
+                            bitmap[i] = null;
                         }
                     }
                     randomAccessFile.close();
@@ -299,8 +301,17 @@ public class BitmapsCache {
                 int finalIndex = index;
                 int finalFramePosition = framePosition;
                 RandomAccessFile finalRandomAccessFile1 = randomAccessFile;
+                final Bitmap frameBitmap = bitmap[index];
+                final CountDownLatch frameLatch = countDownLatch[index];
                 bitmapCompressExecutor.execute(() -> {
+                    // MilliyGram: har qanday holatda latch ochiladi (aks holda generator oqimi abadiy kutadi),
+                    // yo'q qilingan bitmap siqilmaydi ("Can't compress a recycled bitmap" crash)
+                    try {
                     if (cancelled.get() || closed.get()) {
+                        return;
+                    }
+                    if (frameBitmap == null || frameBitmap.isRecycled()) {
+                        closed.set(true);
                         return;
                     }
 
@@ -308,7 +319,13 @@ public class BitmapsCache {
                     if (Build.VERSION.SDK_INT <= 28) {
                         format = Bitmap.CompressFormat.PNG;
                     }
-                    bitmap[finalIndex].compress(format, compressQuality, byteArrayOutputStream[finalIndex]);
+                    try {
+                        frameBitmap.compress(format, compressQuality, byteArrayOutputStream[finalIndex]);
+                    } catch (Throwable t) {
+                        FileLog.e(t);
+                        closed.set(true);
+                        return;
+                    }
                     int size = byteArrayOutputStream[finalIndex].count;
 
                     try {
@@ -331,8 +348,9 @@ public class BitmapsCache {
                             closed.set(true);
                         }
                     }
-
-                    countDownLatch[finalIndex].countDown();
+                    } finally {
+                        frameLatch.countDown();
+                    }
                 });
 
                 index++;
@@ -350,6 +368,16 @@ public class BitmapsCache {
                         e.printStackTrace();
                     }
                 }
+            }
+
+            if (closed.get() || cancelled.get()) {
+                // MilliyGram: biror kadr siqilmay qoldi — chala keshni "tayyor" deb belgilamaymiz
+                try {
+                    randomAccessFile.close();
+                } catch (Exception ignore) {
+                }
+                file.delete();
+                return;
             }
 
             int arrayOffset = (int) randomAccessFile.length();
@@ -643,8 +671,8 @@ public class BitmapsCache {
             }
             lastSize = size;
             for (int i = 0; i < N; i++) {
-                if (recreateBitmaps || bitmap[i] == null) {
-                    if (bitmap[i] != null) {
+                if (recreateBitmaps || bitmap[i] == null || bitmap[i].isRecycled()) {
+                    if (bitmap[i] != null && !bitmap[i].isRecycled()) {
                         Bitmap bitmapToRecycle = bitmap[i];
                         Utilities.globalQueue.postRunnable(() -> {
                             try {
