@@ -5,9 +5,14 @@ name: MilliyGram Google Play (AAB)
 # Natija: Actions sahifasidagi artefakt (MilliyGram-play-<versiya>-<build>.aab) — uni Play Console'ga yuklaysiz.
 on:
   workflow_dispatch:
+    inputs:
+      source_sha:
+        description: "Ixtiyoriy: shu commit kodidan yig'ish (masalan, chiqqan versiyaning mapping faylini qayta olish uchun)"
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: play-${{ github.ref }}
@@ -26,6 +31,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      - name: Boshqa commit kodini olish (ixtiyoriy)
+        if: ${{ inputs.source_sha != '' }}
+        env:
+          SRC: ${{ inputs.source_sha }}
+        run: |
+          git fetch --depth 1 origin "$SRC"
+          git checkout --force FETCH_HEAD
 
       - name: Submodullarni yuklash
         run: git submodule update --init --recursive --depth 1 --jobs 8
@@ -93,6 +106,24 @@ jobs:
           name: ${{ steps.out.outputs.name }}
           path: ${{ steps.out.outputs.name }}
           retention-days: 30
+
+      # ANR/crash stack trace'larini ochish uchun R8 mapping fayli ci-mapping branch'iga yoziladi
+      - name: Mapping faylini saqlash
+        env:
+          SRC: ${{ inputs.source_sha }}
+        run: |
+          MAP=$(find TMessagesProj_App/build/outputs/mapping -name mapping.txt | head -1)
+          if [ -z "$MAP" ]; then echo "mapping.txt topilmadi"; exit 0; fi
+          VER=$(grep MG_VERSION_NAME gradle.properties | cut -d= -f2)
+          SHA=$(git rev-parse HEAD)
+          mkdir -p /tmp/mg_map && cd /tmp/mg_map
+          gzip -9 -c "$GITHUB_WORKSPACE/$MAP" > mapping.txt.gz
+          { echo "version=$VER"; echo "sha=$SHA"; echo "run=$GITHUB_RUN_NUMBER"; grep -m3 "^# pg_map" "$GITHUB_WORKSPACE/$MAP" || true; } > info.txt
+          cat info.txt
+          git init -q && git checkout -q -b ci-mapping
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "mapping $VER $SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-mapping
 
       - name: Xato logi
         if: failure()
