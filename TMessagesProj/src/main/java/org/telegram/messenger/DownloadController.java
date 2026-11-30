@@ -1276,12 +1276,18 @@ public class DownloadController extends BaseController implements NotificationCe
         if (fileName != null) {
             ArrayList<WeakReference<FileDownloadProgressListener>> arrayList = loadingFileObservers.get(fileName);
             if (arrayList != null) {
-                for (int a = 0; a < arrayList.size(); a++) {
-                    WeakReference<FileDownloadProgressListener> reference = arrayList.get(a);
-                    if (reference.get() == null || reference.get() == observer) {
-                        arrayList.remove(a);
-                        a--;
+                // MilliyGram: bir o'tishda tozalash (O(n)). Avval har bir remove(a) ro'yxatni siljitardi —
+                // bitta fayl (stiker/emoji) uchun minglab kuzatuvchi yig'ilsa O(n^2) bo'lib, asosiy oqim qotardi (ANR)
+                int w = 0;
+                for (int r = 0, n = arrayList.size(); r < n; r++) {
+                    WeakReference<FileDownloadProgressListener> reference = arrayList.get(r);
+                    FileDownloadProgressListener l = reference.get();
+                    if (l != null && l != observer) {
+                        arrayList.set(w++, reference);
                     }
+                }
+                for (int i = arrayList.size() - 1; i >= w; i--) {
+                    arrayList.remove(i);
                 }
                 if (arrayList.isEmpty()) {
                     loadingFileObservers.remove(fileName);
