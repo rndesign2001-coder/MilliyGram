@@ -1855,3 +1855,5 @@ Telefonda o'chiriladigan fayl topilmadi	На телефоне нет файла 
 O'chirishda tanlov: xabar faylini ham o'chirish yoki faqat faylni o'chirish	При удалении: удалить и файл или только файл	When deleting: also delete the file, or delete only the file
 Telefondagi buzilgan video nusxasi avtomatik qayta yuklanadi	Повреждённая копия видео на телефоне загружается заново автоматически	A corrupted video copy on the phone is re-downloaded automatically
 Emoji oynasi kuchsiz telefonlarda qotib qolmaydi	Окно эмодзи больше не зависает на слабых телефонах	Emoji panel no longer freezes on low-end phones
+Stiker va emoji animatsiyalaridagi ilova yopilib qolishi tuzatildi	Исправлен вылет приложения при анимации стикеров и эмодзи	Fixed a crash with animated stickers and emoji
+Fayl yuklanayotganda qotib qolish tuzatildi	Исправлено зависание при загрузке файлов	Fixed a freeze while files are downloading
