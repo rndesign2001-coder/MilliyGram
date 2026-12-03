@@ -36,6 +36,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BackupImageView;
+import org.telegram.ui.Components.CheckBox2;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Stories.StoriesUtilities;
 
@@ -65,6 +66,9 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
     private ManageChatUserCellDelegate delegate;
     private final int currentAccount = UserConfig.selectedAccount;
     private final StoriesUtilities.AvatarStoryParams storyAvatarParams = new StoriesUtilities.AvatarStoryParams(false);
+    // MilliyGram: a'zolar ro'yxatida belgilash rejimi (avatar ustida belgi)
+    private CheckBox2 mgCheckBox;
+    private int mgAvatarPadding;
 
     public interface ManageChatUserCellDelegate {
         boolean onOptionsButtonCheck(ManageChatUserCell cell, boolean click);
@@ -82,6 +86,7 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
         statusOnlineColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider);
 
         namePadding = nPadding;
+        mgAvatarPadding = avatarPadding;
 
         avatarDrawable = new AvatarDrawable();
 
@@ -130,6 +135,23 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
             optionsButton.setOnClickListener(v -> delegate.onOptionsButtonCheck(ManageChatUserCell.this, true));
             optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrUserOptions));
         }
+    }
+
+    /** MilliyGram: belgilash rejimida avatar ustidagi belgini ko'rsatadi */
+    public void mgSetChecked(boolean checked, boolean animated) {
+        if (mgCheckBox == null) {
+            if (!checked) {
+                return;
+            }
+            mgCheckBox = new CheckBox2(getContext(), 21, resourcesProvider);
+            mgCheckBox.setColor(-1, Theme.key_windowBackgroundWhite, Theme.key_checkboxCheck);
+            mgCheckBox.setDrawUnchecked(false);
+            mgCheckBox.setDrawBackgroundAsArc(3);
+            addView(mgCheckBox, LayoutHelper.createFrame(24, 24, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP,
+                    LocaleController.isRTL ? 0 : 7 + mgAvatarPadding + 26, 34, LocaleController.isRTL ? 7 + mgAvatarPadding + 26 : 0, 0));
+            animated = false;
+        }
+        mgCheckBox.setChecked(checked, animated);
     }
 
     public void setStoryItem(TL_stories.StoryItem storyItem, OnClickListener listener) {
