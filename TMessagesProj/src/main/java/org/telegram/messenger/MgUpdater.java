@@ -263,9 +263,8 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "A'zolar ro'yxatida belgilash: boshqa guruhga qo'shish va chiqarish",
             "Stiker va emoji animatsiyalaridagi ilova yopilib qolishi tuzatildi",
-            "Fayl yuklanayotganda qotib qolish tuzatildi",
-            "Emoji oynasi kuchsiz telefonlarda qotib qolmaydi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

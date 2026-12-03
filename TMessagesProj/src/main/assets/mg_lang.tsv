@@ -1857,3 +1857,31 @@ Telefondagi buzilgan video nusxasi avtomatik qayta yuklanadi	Повреждён�
 Emoji oynasi kuchsiz telefonlarda qotib qolmaydi	Окно эмодзи больше не зависает на слабых телефонах	Emoji panel no longer freezes on low-end phones
 Stiker va emoji animatsiyalaridagi ilova yopilib qolishi tuzatildi	Исправлен вылет приложения при анимации стикеров и эмодзи	Fixed a crash with animated stickers and emoji
 Fayl yuklanayotganda qotib qolish tuzatildi	Исправлено зависание при загрузке файлов	Fixed a freeze while files are downloading
+Guruh yoki kanalni tanlang	Выберите группу или канал	Choose a group or channel
+Ular allaqachon shu guruhda	Они уже в этой группе	They are already in this group
+Bu yerga a'zo qo'shishga ruxsatingiz yo'q	У вас нет права добавлять участников сюда	You can't add members here
+ta a'zo	участников	members
+Telegram bir vaqtda ko'p odam qo'shishni cheklaydi: a'zolar birma-bir, oraliq bilan qo'shiladi. Kontaktingizda bo'lmaganlarni juda ko'p qo'shish akkauntni vaqtincha cheklashi mumkin.	Telegram ограничивает массовое добавление: участники добавляются по одному с паузой. Добавление слишком многих людей не из контактов может временно ограничить аккаунт.	Telegram limits mass adding: members are added one by one with a pause. Adding too many non-contacts may temporarily limit your account.
+Maxfiylik sozlamasi ruxsat bermaganlarga oxirida taklif havolasini yuborish taklif qilinadi.	Тем, кого нельзя добавить из-за настроек приватности, в конце будет предложено отправить ссылку-приглашение.	For those whose privacy settings don't allow it, you'll be offered to send an invite link at the end.
+Qo'shilmoqda…	Добавление…	Adding…
+Ruxsat yo'q: 	Запрещено: 	Not allowed: 
+Telegram vaqtincha cheklov qo'ydi. Birozdan keyin qayta urinib ko'ring.	Telegram временно ограничил действие. Попробуйте позже.	Telegram temporarily limited this action. Try again later.
+Telegram akkauntingizga vaqtincha cheklov qo'ydi (juda ko'p odam qo'shildi). Bir necha soat yoki kundan keyin urinib ko'ring.	Telegram временно ограничил ваш аккаунт (добавлено слишком много людей). Попробуйте через несколько часов или дней.	Telegram temporarily limited your account (too many people added). Try again in a few hours or days.
+Guruh/kanal a'zolar chegarasiga yetdi.	Группа/канал достиг лимита участников.	The group/channel has reached its member limit.
+Bu guruh/kanalga a'zo qo'shishga ruxsatingiz yo'q.	У вас нет права добавлять участников в эту группу/канал.	You can't add members to this group/channel.
+ruxsat yo'q: 	запрещено: 	not allowed: 
+xato: 	ошибок: 	errors: 
+To'xtatildi	Остановлено	Stopped
+Qayta ishlanmadi: 	Не обработано: 	Not processed: 
+Adminlarni bu yerdan chiqarib bo'lmaydi	Администраторов нельзя удалить отсюда	Admins can't be removed from here
+Chiqariladigan a'zo yo'q	Нет участников для удаления	No members to remove
+A'zolarni chiqarish	Удаление участников	Remove members
+Tanlangan a'zolar guruhdan chiqariladi.	Выбранные участники будут удалены из группы.	Selected members will be removed from the group.
+Adminlar o'tkazib yuboriladi: 	Администраторы будут пропущены: 	Admins will be skipped: 
+A'zolarni belgilash	Выбрать участников	Select members
+Boshqa guruhga qo'shish	Добавить в другую группу	Add to another group
+A'zolarni bosib belgilang	Нажимайте на участников, чтобы выбрать	Tap members to select
+A'zolarni belgilang	Выберите участников	Select members
+ (yuklangan a'zolar)	 (загруженные участники)	 (loaded members)
+Avval a'zolarni belgilang	Сначала выберите участников	Select members first
+A'zolar ro'yxatida belgilash: boshqa guruhga qo'shish va chiqarish	Выбор участников в списке: добавление в другую группу и удаление	Select members in the list: add to another group or remove
