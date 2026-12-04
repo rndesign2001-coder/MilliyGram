@@ -9872,14 +9872,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     // MilliyGram: side of the square a round video note is encoded at. Matches Telegram's own camera notes
-    // (server-configured roundVideoSize, 384 by default) and never upscales past the source.
+    // (the round video output resolution setting, 480 by default) and never upscales past the source.
     private int getRoundVideoSide() {
         if (roundVideoSideCached > 0) {
             return roundVideoSideCached;
         }
         final float[] size = new float[2];
         getRoundVideoDisplaySize(size);
-        final int maxSide = Math.max(64, Math.min(1280, MessagesController.getInstance(currentAccount).roundVideoSize));
+        final int maxSide = Math.max(64, Math.min(1280, org.telegram.utils.settings.SharedSettings.roundVideoOutputResolution.get().getSize()));
         final int target = Math.min(maxSide, Math.max(2, Math.round(Math.min(size[0], size[1]))));
         final int[] fixed = fixVideoWidthHeight(target, target);
         // fixVideoWidthHeight clamps width and height against separate encoder ranges, so collapse them back
@@ -9887,9 +9887,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return roundVideoSideCached = Math.max(fixed[0], fixed[1]);
     }
 
-    // MilliyGram: same bitrate Telegram uses for its own round notes (server-configured, 1000 * 1024 by default).
+    // MilliyGram: same bitrate Telegram uses for its own round notes (round video settings, 1.2 Mbps by default).
     private int getRoundVideoBitrate() {
-        return Math.max(100_000, MessagesController.getInstance(currentAccount).roundVideoBitrate * 1024);
+        return Math.max(100_000, org.telegram.utils.settings.SharedSettings.roundVideoVideoBitrate.get());
     }
 
     // Sending as a document drops VideoEditedInfo, so "Send as file" must not be offered if any video that would be sent is edited
