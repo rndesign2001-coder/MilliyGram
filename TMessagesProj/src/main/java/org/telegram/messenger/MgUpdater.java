@@ -263,8 +263,8 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "A'zolar ro'yxatida tozalash tugmasi, oraliqni belgilash, cheklash va eksport",
             "A'zolar ro'yxatida belgilash: boshqa guruhga qo'shish va chiqarish",
-            "Stiker va emoji animatsiyalaridagi ilova yopilib qolishi tuzatildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

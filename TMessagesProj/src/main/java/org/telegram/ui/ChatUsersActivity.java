@@ -124,8 +124,12 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
     private TLRPC.TL_chatBannedRights defaultBannedRights = new TLRPC.TL_chatBannedRights();
     private ArrayList<TLObject> participants = new ArrayList<>();
     // MilliyGram: a'zolarni ro'yxatning o'zida belgilash
-    private static final int MG_SELECT = 9070, MG_SELECT_ALL = 9071, MG_ADD_TO = 9072, MG_KICK = 9073, MG_CLEANUP = 9074;
+    private static final int MG_SELECT = 9070, MG_SELECT_ALL = 9071, MG_ADD_TO = 9072, MG_KICK = 9073, MG_CLEANUP = 9074, MG_MORE = 9075;
     private boolean mgSelectMode;
+    private View mgMoreItem;
+    // oraliqni belgilash: oxirgi bosilgan qator (adapter bo'yicha)
+    private int mgAnchorPosition = -1;
+    private Object mgAnchorAdapter;
     private final java.util.HashSet<Long> mgSelected = new java.util.HashSet<>();
     private ArrayList<TLObject> bots = new ArrayList<>();
     private ArrayList<TLObject> contacts = new ArrayList<>();
@@ -181,6 +185,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
     private int antiSpamInfoRow;
     private int addNewRow;
     private int addNew2Row;
+    private int mgCleanupRow; // MilliyGram: "A'zolarni tozalash"
     private int removedUsersRow;
     private int addNewSectionRow;
     private int restricted1SectionRow;
@@ -343,6 +348,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         antiSpamInfoRow = -1;
         addNewRow = -1;
         addNew2Row = -1;
+        mgCleanupRow = -1;
         hideMembersRow = -1;
         hideMembersInfoRow = -1;
         tagsRow = -1;
@@ -587,6 +593,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             if (selectType == SELECT_TYPE_MEMBERS && ChatObject.canUserDoAdminAction(currentChat, ChatObject.ACTION_INVITE)) {
                 addNew2Row = rowCount++;
             }
+            if (selectType == SELECT_TYPE_MEMBERS && MgMembersActivity.canUse(currentChat)) {
+                mgCleanupRow = rowCount++;
+            }
             if (!(loadingUsers && !firstLoaded)) {
                 boolean hasAnyOther = false;
                 if (!contacts.isEmpty()) {
@@ -684,6 +693,8 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                     mgAddTo();
                 } else if (id == MG_KICK) {
                     mgKick();
+                } else if (id == MG_MORE) {
+                    mgShowMore();
                 } else if (id == MG_CLEANUP) {
                     mgExitSelect();
                     presentFragment(new MgMembersActivity(chatId));
@@ -1205,6 +1216,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
                         }
                     });
+                } else if (position == mgCleanupRow) {
+                    presentFragment(new MgMembersActivity(chatId));
+                    return;
                 } else if (position == addNew2Row) {
                     if (info != null) {
                         ManageLinksActivity fragment = new ManageLinksActivity(chatId, 0, 0);
@@ -1441,7 +1455,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
         listView.setOnItemLongClickListener((view, position) -> {
             if (mgSelectMode) {
-                mgToggle(view, position);
+                mgSelectRange(view, position);
                 return true;
             }
             if (getParentActivity() != null && listView.getAdapter() == listViewAdapter) {
@@ -2164,14 +2178,12 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             if (ChatObject.canBlockUsers(currentChat)) {
                 am.addItemWithWidth(MG_KICK, R.drawable.msg_delete, AndroidUtilities.dp(48), org.telegram.messenger.MgLang.t("Chiqarish"));
             }
-            if (MgMembersActivity.canUse(currentChat)) {
-                am.addItemWithWidth(MG_CLEANUP, R.drawable.msg_clearcache, AndroidUtilities.dp(48), org.telegram.messenger.MgLang.t("A'zolarni tozalash"));
-            }
+            mgMoreItem = am.addItemWithWidth(MG_MORE, R.drawable.ic_ab_other, AndroidUtilities.dp(40), org.telegram.messenger.MgLang.t("Boshqa amallar"));
         }
         simpleActionBar.showActionMode();
         mgUpdateTitle(false);
         try {
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, org.telegram.messenger.MgLang.t("A'zolarni bosib belgilang")).show();
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, org.telegram.messenger.MgLang.t("A'zolarni bosib belgilang. Oraliq uchun: birinchisini bosing, oxirgisini uzoq bosing.")).show();
         } catch (Throwable ignore) {
         }
     }
@@ -2182,6 +2194,8 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         }
         mgSelectMode = false;
         mgSelected.clear();
+        mgAnchorPosition = -1;
+        mgAnchorAdapter = null;
         simpleActionBar.hideActionMode();
         mgRefreshVisible(true);
     }
@@ -2210,7 +2224,95 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         if (view instanceof ManageChatUserCell) {
             ((ManageChatUserCell) view).mgSetChecked(checked, true);
         }
+        mgAnchorPosition = checked ? position : -1;
+        mgAnchorAdapter = checked ? listView.getAdapter() : null;
         mgUpdateTitle(true);
+    }
+
+    /** Uzoq bosish: oxirgi belgilangan qatordan shu qatorgacha hammasi belgilanadi */
+    private void mgSelectRange(View view, int position) {
+        if (mgAnchorPosition < 0 || mgAnchorAdapter != listView.getAdapter() || mgAnchorPosition == position) {
+            mgToggle(view, position);
+            return;
+        }
+        int from = Math.min(mgAnchorPosition, position), to = Math.max(mgAnchorPosition, position);
+        int added = 0;
+        for (int i = from; i <= to; i++) {
+            long id = mgPeerId(mgItemAt(i));
+            if (mgCanSelect(id) && mgSelected.add(id)) {
+                added++;
+            }
+        }
+        mgAnchorPosition = position;
+        mgUpdateTitle(true);
+        mgRefreshVisible(true);
+        try {
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        } catch (Throwable ignore) {
+        }
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, org.telegram.messenger.MgLang.t("Oraliq belgilandi: +") + added).show();
+    }
+
+    private void mgShowMore() {
+        View anchor = mgMoreItem != null ? mgMoreItem : simpleActionBar;
+        org.telegram.ui.Components.ItemOptions o = org.telegram.ui.Components.ItemOptions.makeOptions(this, anchor);
+        if (MgMemberBulk.canRestrict(currentChat)) {
+            o.add(R.drawable.msg_block2, org.telegram.messenger.MgLang.t("Yozishni cheklash"), this::mgRestrict);
+        }
+        o.add(R.drawable.msg_share, org.telegram.messenger.MgLang.t("Ro'yxatni eksport qilish"), this::mgExport);
+        o.show();
+    }
+
+    private ArrayList<Long> mgNonAdmins(int[] skipped) {
+        ArrayList<Long> ids = new ArrayList<>();
+        for (long id : mgSelected) {
+            TLObject p = getAnyParticipant(id);
+            boolean admin = p instanceof TLRPC.TL_channelParticipantAdmin || p instanceof TLRPC.TL_channelParticipantCreator
+                    || p instanceof TLRPC.TL_chatParticipantAdmin || p instanceof TLRPC.TL_chatParticipantCreator;
+            if (admin) {
+                skipped[0]++;
+            } else {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
+    private void mgRestrict() {
+        if (mgSelected.isEmpty()) {
+            BulletinFactory.of(this).createErrorBulletin(org.telegram.messenger.MgLang.t("Avval a'zolarni belgilang")).show();
+            return;
+        }
+        int[] skipped = {0};
+        ArrayList<Long> ids = mgNonAdmins(skipped);
+        MgMemberBulk.confirmRestrict(this, currentChat, ids, skipped[0], () -> {
+            mgExitSelect();
+            getMessagesController().loadFullChat(chatId, 0, true);
+        });
+    }
+
+    /** Belgilanganlar, belgilanmagan bo'lsa — barcha yuklangan a'zolar */
+    private void mgExport() {
+        ArrayList<Long> ids = new ArrayList<>();
+        if (!mgSelected.isEmpty()) {
+            ids.addAll(mgSelected);
+        } else {
+            java.util.LinkedHashSet<Long> all = new java.util.LinkedHashSet<>();
+            for (ArrayList<TLObject> list : java.util.Arrays.asList(contacts, bots, participants)) {
+                for (TLObject o : list) {
+                    long id = mgPeerId(o);
+                    if (id > 0) {
+                        all.add(id);
+                    }
+                }
+            }
+            ids.addAll(all);
+        }
+        if (ids.isEmpty()) {
+            BulletinFactory.of(this).createErrorBulletin(org.telegram.messenger.MgLang.t("Eksport uchun a'zo yo'q")).show();
+            return;
+        }
+        MgMemberBulk.export(this, currentChat, ids);
     }
 
     private void mgRefreshVisible(boolean animated) {
@@ -2275,18 +2377,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             BulletinFactory.of(this).createErrorBulletin(org.telegram.messenger.MgLang.t("Avval a'zolarni belgilang")).show();
             return;
         }
-        ArrayList<Long> ids = new ArrayList<>();
-        int skipped = 0;
-        for (long id : mgSelected) {
-            TLObject p = getAnyParticipant(id);
-            boolean admin = p instanceof TLRPC.TL_channelParticipantAdmin || p instanceof TLRPC.TL_channelParticipantCreator
-                    || p instanceof TLRPC.TL_chatParticipantAdmin || p instanceof TLRPC.TL_chatParticipantCreator;
-            if (admin) {
-                skipped++;
-            } else {
-                ids.add(id);
-            }
-        }
+        int[] skippedArr = {0};
+        ArrayList<Long> ids = mgNonAdmins(skippedArr);
+        int skipped = skippedArr[0];
         MgMemberBulk.confirmKick(this, currentChat, ids, skipped, uid -> {
             mgSelected.remove(uid);
             removeParticipants(uid);
@@ -3818,7 +3911,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                             actionCell.setText(getString("ChannelAddAdmin", R.string.ChannelAddAdmin), null, R.drawable.msg_admin_add, showDivider);
                         } else if (type == TYPE_USERS) {
                             actionCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
-                            boolean showDivider = addNew2Row != -1 || (!(loadingUsers && !firstLoaded) && membersHeaderRow == -1 && !participants.isEmpty());
+                            boolean showDivider = addNew2Row != -1 || mgCleanupRow != -1 || (!(loadingUsers && !firstLoaded) && membersHeaderRow == -1 && !participants.isEmpty());
                             if (isChannel) {
                                 actionCell.setText(getString(R.string.AddSubscriber), null, R.drawable.msg_contact_add, showDivider);
                             } else {
@@ -3829,8 +3922,12 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                         actionCell.setText(getString(R.string.EventLog), null, R.drawable.msg_log, antiSpamRow > recentActionsRow);
                     } else if (position == addNew2Row) {
                         actionCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
-                        boolean showDivider = !(loadingUsers && !firstLoaded) && membersHeaderRow == -1 && !participants.isEmpty();
+                        boolean showDivider = mgCleanupRow != -1 || !(loadingUsers && !firstLoaded) && membersHeaderRow == -1 && !participants.isEmpty();
                         actionCell.setText(getString("ChannelInviteViaLink", R.string.ChannelInviteViaLink), null, R.drawable.msg_link2, showDivider);
+                    } else if (position == mgCleanupRow) {
+                        actionCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
+                        boolean showDivider = !(loadingUsers && !firstLoaded) && membersHeaderRow == -1 && !participants.isEmpty();
+                        actionCell.setText(org.telegram.messenger.MgLang.t("A'zolarni tozalash"), null, R.drawable.msg_clearcache, showDivider);
                     } else if (position == gigaConvertRow) {
                         actionCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
                         actionCell.setText(getString("BroadcastGroupConvert", R.string.BroadcastGroupConvert), null, R.drawable.msg_channel, false);
@@ -4025,7 +4122,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
         @Override
         public int getItemViewType(int position) {
-            if (position == addNewRow || position == addNew2Row || position == recentActionsRow || position == gigaConvertRow) {
+            if (position == addNewRow || position == addNew2Row || position == mgCleanupRow || position == recentActionsRow || position == gigaConvertRow) {
                 return 2;
             } else if (position >= participantsStartRow && position < participantsEndRow ||
                     position >= botStartRow && position < botEndRow ||
@@ -4211,6 +4308,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             put(++pointer, recentActionsRow, sparseIntArray);
             put(++pointer, addNewRow, sparseIntArray);
             put(++pointer, addNew2Row, sparseIntArray);
+            put(++pointer, mgCleanupRow, sparseIntArray);
             put(++pointer, addNewSectionRow, sparseIntArray);
             put(++pointer, restricted1SectionRow, sparseIntArray);
             put(++pointer, participantsDividerRow, sparseIntArray);

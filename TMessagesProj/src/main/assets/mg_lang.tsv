@@ -1885,3 +1885,21 @@ A'zolarni belgilang	Выберите участников	Select members
  (yuklangan a'zolar)	 (загруженные участники)	 (loaded members)
 Avval a'zolarni belgilang	Сначала выберите участников	Select members first
 A'zolar ro'yxatida belgilash: boshqa guruhga qo'shish va chiqarish	Выбор участников в списке: добавление в другую группу и удаление	Select members in the list: add to another group or remove
+Cheklanmoqda…	Ограничение…	Restricting…
+Cheklandi: 	Ограничено: 	Restricted: 
+Adminlarni cheklab bo'lmaydi	Администраторов нельзя ограничить	Admins can't be restricted
+Cheklanadigan a'zo yo'q	Нет участников для ограничения	No members to restrict
+1 soat	1 час	1 hour
+1 kun	1 день	1 day
+1 hafta	1 неделя	1 week
+Doimiy	Навсегда	Forever
+Yozishni cheklash	Запретить писать	Restrict writing
+Familiya	Фамилия	Last name
+Turi	Тип	Type
+A'zolar ro'yxati	Список участников	Member list
+Boshqa amallar	Другие действия	More actions
+A'zolarni bosib belgilang. Oraliq uchun: birinchisini bosing, oxirgisini uzoq bosing.	Нажимайте на участников, чтобы выбрать. Для диапазона: нажмите на первого и удерживайте последнего.	Tap members to select. For a range: tap the first, long-press the last.
+Oraliq belgilandi: +	Выбран диапазон: +	Range selected: +
+Ro'yxatni eksport qilish	Экспортировать список	Export list
+Eksport uchun a'zo yo'q	Нет участников для экспорта	No members to export
+A'zolar ro'yxatida tozalash tugmasi, oraliqni belgilash, cheklash va eksport	Очистка участников в списке, выбор диапазона, ограничение и экспорт	Member cleanup in the list, range selection, restrict and export

@@ -247,7 +247,7 @@ public final class MgMemberBulk {
             msg += "\n\n" + MgLang.t("Adminlar o'tkazib yuboriladi: ") + skippedAdmins;
         }
         b.setMessage(AndroidUtilities.replaceTags(msg));
-        b.setPositiveButton(MgLang.t("Chiqarish"), (d, w) -> new KickRun(fragment, chat, ids, onKicked, onDone).start());
+        b.setPositiveButton(MgLang.t("Chiqarish"), (d, w) -> new KickRun(fragment, chat, ids, onKicked, onDone, -1).start());
         b.setNegativeButton(MgLang.t("Bekor qilish"), null);
         AlertDialog dialog = b.create();
         fragment.showDialog(dialog);
@@ -261,23 +261,30 @@ public final class MgMemberBulk {
         final ArrayList<Long> ids;
         final OnKicked onKicked;
         final Runnable onDone;
+        /** -1 — chiqarish; 0 — doimiy cheklash; >0 — shu vaqtgacha (unix) cheklash */
+        final int restrictUntil;
         int index, done;
         boolean cancelled;
         AlertDialog progress;
         TextView status;
 
-        KickRun(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids, OnKicked onKicked, Runnable onDone) {
+        KickRun(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids, OnKicked onKicked, Runnable onDone, int restrictUntil) {
             this.fragment = fragment;
             this.account = fragment.getCurrentAccount();
             this.chat = chat;
             this.ids = new ArrayList<>(ids);
             this.onKicked = onKicked;
             this.onDone = onDone;
+            this.restrictUntil = restrictUntil;
+        }
+
+        boolean isRestrict() {
+            return restrictUntil >= 0;
         }
 
         void start() {
             TextView[] st = new TextView[1];
-            progress = showProgress(fragment, MgLang.t("Chiqarilmoqda…"), ids.size(), () -> cancelled = true, st);
+            progress = showProgress(fragment, isRestrict() ? MgLang.t("Cheklanmoqda…") : MgLang.t("Chiqarilmoqda…"), ids.size(), () -> cancelled = true, st);
             if (progress == null) {
                 return;
             }
@@ -289,7 +296,7 @@ public final class MgMemberBulk {
             if (cancelled || index >= ids.size()) {
                 dismiss(progress);
                 if (fragment.getParentActivity() != null) {
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, MgLang.t("Chiqarildi: ") + done + " / " + ids.size()).show();
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, (isRestrict() ? MgLang.t("Cheklandi: ") : MgLang.t("Chiqarildi: ")) + done + " / " + ids.size()).show();
                 }
                 MessagesController.getInstance(account).loadFullChat(chat.id, 0, true);
                 if (onDone != null) {
@@ -300,7 +307,31 @@ public final class MgMemberBulk {
             final long uid = ids.get(index);
             MessagesController mc = MessagesController.getInstance(account);
             TLObject request;
-            if (ChatObject.isChannel(chat)) {
+            if (isRestrict()) {
+                // faqat yozishni taqiqlash: xabarlarni o'qish va reaksiya qoldirish mumkin
+                TLRPC.TL_channels_editBanned req = new TLRPC.TL_channels_editBanned();
+                req.channel = mc.getInputChannel(chat.id);
+                req.participant = mc.getInputPeer(uid);
+                TLRPC.TL_chatBannedRights r = new TLRPC.TL_chatBannedRights();
+                r.send_messages = true;
+                r.send_media = true;
+                r.send_stickers = true;
+                r.send_gifs = true;
+                r.send_games = true;
+                r.send_inline = true;
+                r.embed_links = true;
+                r.send_polls = true;
+                r.send_photos = true;
+                r.send_videos = true;
+                r.send_roundvideos = true;
+                r.send_audios = true;
+                r.send_voices = true;
+                r.send_docs = true;
+                r.send_plain = true;
+                r.until_date = restrictUntil;
+                req.banned_rights = r;
+                request = req;
+            } else if (ChatObject.isChannel(chat)) {
                 TLRPC.TL_channels_editBanned req = new TLRPC.TL_channels_editBanned();
                 req.channel = mc.getInputChannel(chat.id);
                 req.participant = mc.getInputPeer(uid);
@@ -349,6 +380,95 @@ public final class MgMemberBulk {
                 AndroidUtilities.runOnUIThread(this::step, KICK_DELAY_MS);
             }));
         }
+    }
+
+    // ======================= Cheklash (faqat superguruh) =======================
+
+    public static boolean canRestrict(TLRPC.Chat chat) {
+        return chat != null && ChatObject.isChannel(chat) && chat.megagroup && ChatObject.canBlockUsers(chat);
+    }
+
+    public static void confirmRestrict(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids, int skippedAdmins, Runnable onDone) {
+        Context ctx = fragment == null ? null : fragment.getParentActivity();
+        if (ctx == null || !canRestrict(chat)) {
+            return;
+        }
+        if (ids.isEmpty()) {
+            BulletinFactory.of(fragment).createErrorBulletin(skippedAdmins > 0
+                    ? MgLang.t("Adminlarni cheklab bo'lmaydi") : MgLang.t("Cheklanadigan a'zo yo'q")).show();
+            return;
+        }
+        final int[] seconds = {3600, 86400, 7 * 86400, 0};
+        CharSequence[] names = {MgLang.t("1 soat"), MgLang.t("1 kun"), MgLang.t("1 hafta"), MgLang.t("Doimiy")};
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx, fragment.getResourceProvider());
+        String title = MgLang.t("Yozishni cheklash") + " — " + ids.size() + " " + MgLang.t("ta a'zo");
+        b.setTitle(title);
+        if (skippedAdmins > 0) {
+            b.setMessage(MgLang.t("Adminlar o'tkazib yuboriladi: ") + skippedAdmins);
+        }
+        b.setItems(names, (d, w) -> {
+            int until = seconds[w] == 0 ? 0 : ConnectionsManager.getInstance(fragment.getCurrentAccount()).getCurrentTime() + seconds[w];
+            new KickRun(fragment, chat, ids, null, onDone, until).start();
+        });
+        b.setNegativeButton(MgLang.t("Bekor qilish"), null);
+        fragment.showDialog(b.create());
+    }
+
+    // ======================= Eksport =======================
+
+    public static void export(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids) {
+        if (fragment == null || fragment.getParentActivity() == null || ids == null || ids.isEmpty()) {
+            return;
+        }
+        MessagesController mc = MessagesController.getInstance(fragment.getCurrentAccount());
+        StringBuilder sb = new StringBuilder("\uFEFF"); // Excel UTF-8 ni to'g'ri o'qishi uchun
+        sb.append("№;").append(MgLang.t("Ism")).append(';').append(MgLang.t("Familiya")).append(';')
+                .append("Username;ID;").append(MgLang.t("Turi")).append('\n');
+        int n = 0;
+        for (long id : ids) {
+            TLRPC.User u = mc.getUser(id);
+            if (u == null) {
+                continue;
+            }
+            n++;
+            String type = u.bot ? MgLang.t("Bot") : u.deleted ? MgLang.t("O'chirilgan") : (u.premium ? "Premium" : "");
+            String un = org.telegram.messenger.UserObject.getPublicUsername(u);
+            sb.append(n).append(';').append(csv(u.first_name)).append(';').append(csv(u.last_name)).append(';')
+                    .append(un == null ? "" : "@" + un).append(';').append(u.id).append(';').append(csv(type)).append('\n');
+        }
+        try {
+            java.io.File dir = AndroidUtilities.getSharingDirectory();
+            dir.mkdirs();
+            String safe = chat == null || chat.title == null ? "azolar" : chat.title.replaceAll("[^\\p{L}\\p{N}_ -]", "").trim();
+            if (safe.isEmpty()) {
+                safe = "azolar";
+            }
+            java.io.File file = new java.io.File(dir, "MilliyGram_azolar_" + safe + ".csv");
+            try (java.io.OutputStreamWriter w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(file), "UTF-8")) {
+                w.write(sb.toString());
+            }
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(fragment.getParentActivity(),
+                    org.telegram.messenger.ApplicationLoader.getApplicationId() + ".provider", file);
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            intent.setType("text/csv");
+            intent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            fragment.getParentActivity().startActivity(android.content.Intent.createChooser(intent, MgLang.t("A'zolar ro'yxati") + " (" + n + ")"));
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+            BulletinFactory.of(fragment).createErrorBulletin(MgLang.t("Eksport qilib bo'lmadi")).show();
+        }
+    }
+
+    private static String csv(String v) {
+        if (v == null) {
+            return "";
+        }
+        v = v.replace("\r", " ").replace("\n", " ");
+        if (v.contains(";") || v.contains("\"")) {
+            return "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
     }
 
     // ======================= Umumiy =======================
