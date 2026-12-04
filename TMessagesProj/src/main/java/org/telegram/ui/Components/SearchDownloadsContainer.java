@@ -465,14 +465,14 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     private void updateRows(ArrayList<MessageObject> currentLoadingFilesTmp, ArrayList<MessageObject> recentLoadingFilesTmp) {
         currentLoadingFiles.clear();
         for (MessageObject object : currentLoadingFilesTmp) {
-            if (!object.isRoundVideo() && !object.isVoice()) {
+            if (!object.isRoundVideo() && !object.isVoice() && mgMatches(object)) {
                 currentLoadingFiles.add(object);
             }
         }
 
         recentLoadingFiles.clear();
         for (MessageObject object : recentLoadingFilesTmp) {
-            if (!object.isRoundVideo() && !object.isVoice()) {
+            if (!object.isRoundVideo() && !object.isVoice() && mgMatches(object)) {
                 recentLoadingFiles.add(object);
             }
         }
@@ -511,6 +511,47 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     public void search(String query) {
         searchQuery = query;
         update(false);
+    }
+
+    // MilliyGram: downloads manager filter (0 all, 1 photos and videos, 2 files, 3 music)
+    public static final int MG_FILTER_ALL = 0, MG_FILTER_MEDIA = 1, MG_FILTER_FILES = 2, MG_FILTER_MUSIC = 3;
+    private int mgFilter = MG_FILTER_ALL;
+
+    public void mgSetFilter(int filter) {
+        if (mgFilter == filter) {
+            return;
+        }
+        mgFilter = filter;
+        update(true);
+    }
+
+    public static int mgTypeOf(MessageObject object) {
+        if (object.isMusic()) {
+            return MG_FILTER_MUSIC;
+        }
+        if (object.isPhoto() || object.isVideo() || object.isGif() || object.isNewGif()) {
+            return MG_FILTER_MEDIA;
+        }
+        return MG_FILTER_FILES;
+    }
+
+    private boolean mgMatches(MessageObject object) {
+        return mgFilter == MG_FILTER_ALL || mgTypeOf(object) == mgFilter;
+    }
+
+    /** Rows currently shown: files being downloaded (after the filter and search). */
+    public ArrayList<MessageObject> mgShownLoading() {
+        return currentLoadingFiles;
+    }
+
+    /** Rows currently shown: finished downloads (after the filter and search). */
+    public ArrayList<MessageObject> mgShownRecent() {
+        return recentLoadingFiles;
+    }
+
+    /** Redraws rows so selection checkboxes follow the caller's selection state. */
+    public void mgRefreshRows() {
+        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
     }
 
     private class DownloadsAdapter extends RecyclerListView.SelectionAdapter {

@@ -263,8 +263,9 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Rasmiy Telegram 13.4.4 asosiga o'tildi: yangi dumaloq video kamerasi, ovozli yozish, subtitrlar va boshqa yangiliklar",
+            "Yuklanmalar menejeri: yuklanayotgan va yuklangan fayllar, to'xtatish, davom ettirish, saralash va o'chirish",
             "A'zolar ro'yxatida tozalash tugmasi, oraliqni belgilash, cheklash va eksport",
-            "A'zolar ro'yxatida belgilash: boshqa guruhga qo'shish va chiqarish",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

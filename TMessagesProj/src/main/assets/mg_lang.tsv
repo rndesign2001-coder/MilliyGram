@@ -1903,3 +1903,27 @@ Oraliq belgilandi: +	Выбран диапазон: +	Range selected: +
 Ro'yxatni eksport qilish	Экспортировать список	Export list
 Eksport uchun a'zo yo'q	Нет участников для экспорта	No members to export
 A'zolar ro'yxatida tozalash tugmasi, oraliqni belgilash, cheklash va eksport	Очистка участников в списке, выбор диапазона, ограничение и экспорт	Member cleanup in the list, range selection, restrict and export
+Yuklanmalar	Загрузки	Downloads
+Yuklanmalar menejeri	Менеджер загрузок	Download manager
+Fayl nomi bo'yicha qidirish	Поиск по имени файла	Search by file name
+Hammasini to'xtatish	Приостановить все	Pause all
+Hammasini davom ettirish	Возобновить все	Resume all
+Ro'yxatni tozalash	Очистить список	Clear list
+Yuklanganlarni qurilmadan o'chirish	Удалить загруженное с устройства	Delete downloaded files from device
+Avtomatik yuklash sozlamalari	Настройки автозагрузки	Auto-download settings
+Xabarga o'tish	Перейти к сообщению	Go to message
+Rasm va video	Фото и видео	Photos and videos
+Fayllar	Файлы	Files
+Yuklanmoqda	Загружается	Downloading
+Yuklangan	Загружено	Downloaded
+Yuklangan fayllar ro'yxatdan olib tashlanadi. Fayllarning o'zi telefonda qoladi.	Загруженные файлы будут убраны из списка. Сами файлы останутся на телефоне.	Downloaded files will be removed from the list. The files themselves stay on the phone.
+Ro'yxat tozalandi	Список очищен	List cleared
+O'chiriladigan fayl yo'q	Нет файлов для удаления	No files to delete
+Hozir yuklanayotgan fayl yo'q	Сейчас ничего не загружается	Nothing is downloading right now
+Yuklash to'xtatildi	Загрузка приостановлена	Downloads paused
+Yuklash davom ettirildi	Загрузка возобновлена	Downloads resumed
+Tanlangan fayllar telefondan o'chiriladi. Xabarlar chatda qoladi va kerak bo'lsa qayta yuklab olish mumkin.	Выбранные файлы будут удалены с телефона. Сообщения останутся в чате, файлы можно будет скачать снова.	The selected files will be deleted from the phone. The messages stay in the chat and can be downloaded again.
+Fayllarni o'chirish	Удалить файлы	Delete files
+Fayllar o'chirildi	Файлы удалены	Files deleted
+Rasmiy Telegram 13.4.4 asosiga o'tildi: yangi dumaloq video kamerasi, ovozli yozish, subtitrlar va boshqa yangiliklar	Переход на официальный Telegram 13.4.4: новая камера видеосообщений, голосовой ввод, субтитры и другое	Now based on official Telegram 13.4.4: new video message camera, dictation, captions and more
+Yuklanmalar menejeri: yuklanayotgan va yuklangan fayllar, to'xtatish, davom ettirish, saralash va o'chirish	Менеджер загрузок: загружаемые и загруженные файлы, пауза, продолжение, фильтры и удаление	Download manager: downloading and downloaded files, pause, resume, filters and delete

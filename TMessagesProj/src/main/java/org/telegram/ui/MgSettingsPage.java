@@ -102,6 +102,7 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_REMIND_DELAY = 127;
     private static final int ID_REMIND_SOUND = 128;
     private static final int ID_CHAT_FINDER = 129;
+    private static final int ID_DOWNLOADS = 203;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
     private static final int ID_CLEANUP = 132;
@@ -390,6 +391,7 @@ public class MgSettingsPage extends UniversalFragment {
                 break;
             }
             case PAGE_DATA:
+                items.add(UItem.asButton(ID_DOWNLOADS, R.drawable.msg_download, org.telegram.messenger.MgLang.t("Yuklanmalar menejeri"), String.valueOf(getDownloadController().downloadingFiles.size() + getDownloadController().recentDownloadingFiles.size())));
                 items.add(UItem.asCheck(ID_TRAFFIC, org.telegram.messenger.MgLang.t("Trafik tejash")).setChecked(MgConfig.isTrafficSaver()));
                 items.add(UItem.asButton(ID_AUTODOWNLOAD, R.drawable.msg_download, org.telegram.messenger.MgLang.t("Avto-yuklash sozlamalari")));
                 items.add(UItem.asButton(ID_STORAGE, R.drawable.msg_clearcache, org.telegram.messenger.MgLang.t("Xotira va kesh")));
@@ -1036,6 +1038,9 @@ public class MgSettingsPage extends UniversalFragment {
                     }
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, d == null ? org.telegram.messenger.MgLang.t("Ob-havo olinmadi — internetni tekshiring") : org.telegram.messenger.MgLang.t("Yangilandi: ") + org.telegram.messenger.MgWeather.icon(d.code) + " " + org.telegram.messenger.MgWeather.temp(d.temp) + ", " + org.telegram.messenger.MgWeather.describe(d.code)).show();
                 });
+                break;
+            case ID_DOWNLOADS:
+                presentFragment(new MgDownloadsActivity());
                 break;
             case ID_CHAT_FINDER:
                 presentFragment(new org.milliygram.ui.chat_finder.ChatFinder());
