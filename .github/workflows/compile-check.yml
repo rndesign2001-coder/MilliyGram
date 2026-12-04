@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 1
 
       - name: Gradle uchun kerakli submodullar
-        run: git submodule update --init --recursive --depth 1 --jobs 4 TMessagesProj_Modules/media TMessagesProj/lib/jlatexmath
+        run: git submodule update --init --recursive --depth 1 --jobs 4 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
 
       - uses: actions/setup-java@v4
         with:
