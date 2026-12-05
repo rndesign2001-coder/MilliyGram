@@ -1927,3 +1927,27 @@ Fayllarni o'chirish	Удалить файлы	Delete files
 Fayllar o'chirildi	Файлы удалены	Files deleted
 Rasmiy Telegram 13.4.4 asosiga o'tildi: yangi dumaloq video kamerasi, ovozli yozish, subtitrlar va boshqa yangiliklar	Переход на официальный Telegram 13.4.4: новая камера видеосообщений, голосовой ввод, субтитры и другое	Now based on official Telegram 13.4.4: new video message camera, dictation, captions and more
 Yuklanmalar menejeri: yuklanayotgan va yuklangan fayllar, to'xtatish, davom ettirish, saralash va o'chirish	Менеджер загрузок: загружаемые и загруженные файлы, пауза, продолжение, фильтры и удаление	Download manager: downloading and downloaded files, pause, resume, filters and delete
+Qayta hisoblash	Пересчитать	Recount
+Xotiradan foydalanish	Использование памяти	Storage usage
+Telefondagi fayllar	Файлы на телефоне	Files on phone
+Hammasini o'chirish	Удалить все	Delete all
+Telefondagi fayllar hisoblanmoqda…	Подсчёт файлов на телефоне…	Counting files on the phone…
+Telefonda Telegram fayllari yo'q. Yuklab olingan rasm, video, fayl va musiqalar shu yerda ko'rinadi.	На телефоне нет файлов Telegram. Здесь появятся загруженные фото, видео, файлы и музыка.	No Telegram files on the phone. Downloaded photos, videos, files and music will appear here.
+Telefonda	На телефоне	On phone
+ ta fayl	 файлов	 files
+Bo'sh joy	Свободно	Free
+Boshqa chatlar	Другие чаты	Other chats
+Fayl topilmadi	Файл не найден	File not found
+Bu fayl qaysi xabardan kelgani ma'lum emas	Неизвестно, из какого сообщения этот файл	It is not known which message this file came from
+Bo'shatildi	Освобождено	Freed
+Pastki tablar	Нижние вкладки	Bottom tabs
+Ikkinchi tab	Вторая вкладка	Second tab
+Kontaktlar	Контакты	Contacts
+Telegram hal qiladi	Решает Telegram	Telegram decides
+Qo'ng'iroqlar tabi	Вкладка звонков	Calls tab
+Telegram ba'zi akkauntlarda (masalan, Premium bo'lsa) Kontaktlar o'rniga Yangiliklar tabini chiqaradi. \"Kontaktlar\" tanlansa, barcha akkauntlarda doim Kontaktlar turadi. Qo'ng'iroqlar tabi Sozlamalar tabi o'rnida chiqadi va Yangiliklar tabi bor akkauntda ko'rinmaydi.	На некоторых аккаунтах (например, с Premium) Telegram показывает вкладку «Новости» вместо «Контактов». Если выбрать «Контакты», они будут всегда на всех аккаунтах. Вкладка звонков заменяет вкладку настроек и не показывается на аккаунте с «Новостями».	On some accounts (for example with Premium) Telegram shows a News tab instead of Contacts. With \"Contacts\" chosen, Contacts stays on every account. The Calls tab replaces the Settings tab and is not shown on an account with News.
+Doira video sifati (FPS, o'lcham)	Качество видеосообщений (FPS, размер)	Video message quality (FPS, size)
+Telegram hal qiladi (Yangiliklar yoki Kontaktlar)	Решает Telegram (Новости или Контакты)	Telegram decides (News or Contacts)
+Doim Kontaktlar	Всегда Контакты	Always Contacts
+Yuklanmalar menejeri: telefondagi barcha Telegram fayllari chatlar, media, fayllar va musiqa bo'yicha, hajmi bilan	Менеджер загрузок: все файлы Telegram на телефоне по чатам, медиа, файлам и музыке, с размером	Download manager: every Telegram file on the phone by chat, media, files and music, with sizes
+Pastki tablarni sozlash: Yangiliklar o'rniga doim Kontaktlar, Qo'ng'iroqlar tabi	Настройка нижних вкладок: всегда Контакты вместо Новостей, вкладка звонков	Bottom tab settings: always Contacts instead of News, Calls tab

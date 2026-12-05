@@ -103,6 +103,9 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_REMIND_SOUND = 128;
     private static final int ID_CHAT_FINDER = 129;
     private static final int ID_DOWNLOADS = 203;
+    private static final int ID_TAB_SECOND = 204;
+    private static final int ID_TAB_CALLS = 205;
+    private static final int ID_ROUND_QUALITY = 206;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
     private static final int ID_CLEANUP = 132;
@@ -233,6 +236,10 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asCheck(ID_HOLIDAY, org.telegram.messenger.MgLang.t("Bayram tabriklari")).setChecked(MgConfig.isHolidayDecorEnabled()));
                 items.add(UItem.asCheck(ID_SHAKE, org.telegram.messenger.MgLang.t("Silkitib yashirish")).setChecked(MgConfig.isShakeToHide()));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Oddiy rejimda yozuvlar va tugmalar kattaroq, menyu soddaroq bo'ladi. Bayram kunlari sarlavhada tabrik chiqadi. Telefonni silkitsangiz, yashirin bo'lim va qulflangan chatlar darhol yopiladi.")));
+                items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Pastki tablar")));
+                items.add(UItem.asButton(ID_TAB_SECOND, R.drawable.msg_contacts, org.telegram.messenger.MgLang.t("Ikkinchi tab"), MgConfig.getInt(MgConfig.KEY_NEWS_TAB, 0) == 1 ? org.telegram.messenger.MgLang.t("Kontaktlar") : org.telegram.messenger.MgLang.t("Telegram hal qiladi")));
+                items.add(UItem.asCheck(ID_TAB_CALLS, org.telegram.messenger.MgLang.t("Qo'ng'iroqlar tabi")).setChecked(getUserConfig().showCallsTab));
+                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Telegram ba'zi akkauntlarda (masalan, Premium bo'lsa) Kontaktlar o'rniga Yangiliklar tabini chiqaradi. \"Kontaktlar\" tanlansa, barcha akkauntlarda doim Kontaktlar turadi. Qo'ng'iroqlar tabi Sozlamalar tabi o'rnida chiqadi va Yangiliklar tabi bor akkauntda ko'rinmaydi.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Qidiruv")));
                 items.add(UItem.asButton(ID_CHAT_FINDER, R.drawable.msg_search, org.telegram.messenger.MgLang.t("Foydalanuvchi nomini tekshirish")));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("@username yozing — band yoki bo'shligini darhol ko'rsatadi va mavjud bo'lsa, chatni ochadi.")));
@@ -291,6 +298,7 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tasodifan yuborib yuborishning oldini oladi. Ovozli xabar yozib bo'lingach darhol ketmaydi — avval tinglab, keyin yuborasiz.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Doira video")));
                 items.add(UItem.asCheck(ID_ROUND_FRONT, org.telegram.messenger.MgLang.t("Old kamera bilan boshlash")).setChecked(org.milliygram.utils.CameraSituation.INSTANCE.isFront()));
+                items.add(UItem.asButton(ID_ROUND_QUALITY, R.drawable.msg_video, org.telegram.messenger.MgLang.t("Doira video sifati (FPS, o'lcham)")));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("O'chirilsa, doira video orqa kamera bilan boshlanadi. Galereyadagi videoni doira qilib yuborish: videoni tanlang → pastdagi ⏺ (kamera) tugmasini bosing. Bir martalik ovozli xabar: chat → ⋮ → \"Bir martalik ovoz\". Gapirib yozish (tarjima bilan): chat → ⋮ → \"Ovoz bilan yozish\".")));
                 break;
             case PAGE_THEMES:
@@ -460,6 +468,15 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_download, org.telegram.messenger.MgLang.t("Sozlamalarni tiklash")));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Sozlamalar matn ko'rinishida nusxalanadi (sevimlilar va jildlar bilan). Uni Saqlangan xabarlarga yuborib qo'ying va yangi telefonda qayta joylang. Maxfiy kodlar nusxalanmaydi.")));
                 break;
+        }
+    }
+
+    /** Lets every account's bottom tabs pick up the second-tab and Calls-tab settings. */
+    private static void mgNotifyTabs() {
+        for (int a = 0; a < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (org.telegram.messenger.UserConfig.getInstance(a).isClientActivated()) {
+                org.telegram.messenger.NotificationCenter.getInstance(a).postNotificationName(org.telegram.messenger.NotificationCenter.callTabsVisibleToggled);
+            }
         }
     }
 
@@ -1038,6 +1055,38 @@ public class MgSettingsPage extends UniversalFragment {
                     }
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, d == null ? org.telegram.messenger.MgLang.t("Ob-havo olinmadi — internetni tekshiring") : org.telegram.messenger.MgLang.t("Yangilandi: ") + org.telegram.messenger.MgWeather.icon(d.code) + " " + org.telegram.messenger.MgWeather.temp(d.temp) + ", " + org.telegram.messenger.MgWeather.describe(d.code)).show();
                 });
+                break;
+            case ID_TAB_SECOND: {
+                int cur = MgConfig.getInt(MgConfig.KEY_NEWS_TAB, 0);
+                CharSequence[] opts = {
+                        (cur == 0 ? "✓  " : "") + org.telegram.messenger.MgLang.t("Telegram hal qiladi (Yangiliklar yoki Kontaktlar)"),
+                        (cur == 1 ? "✓  " : "") + org.telegram.messenger.MgLang.t("Doim Kontaktlar")
+                };
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                b.setTitle(org.telegram.messenger.MgLang.t("Ikkinchi tab"));
+                b.setItems(opts, (d, w) -> {
+                    MgConfig.setInt(MgConfig.KEY_NEWS_TAB, w);
+                    mgNotifyTabs();
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                });
+                showDialog(b.create());
+                break;
+            }
+            case ID_TAB_CALLS: {
+                boolean v = !getUserConfig().showCallsTab;
+                for (int a = 0; a < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                    if (org.telegram.messenger.UserConfig.getInstance(a).isClientActivated()) {
+                        org.telegram.messenger.UserConfig.getInstance(a).setShowCallsTab(v);
+                    }
+                }
+                setChecked(view, v);
+                mgNotifyTabs();
+                break;
+            }
+            case ID_ROUND_QUALITY:
+                presentFragment(new RoundVideoSettingsActivity());
                 break;
             case ID_DOWNLOADS:
                 presentFragment(new MgDownloadsActivity());

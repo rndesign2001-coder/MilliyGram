@@ -23,6 +23,9 @@ import java.util.Set;
  * MilliyGram sozlamalari va yordamchi funksiyalari.
  */
 public class MgConfig {
+    /** Second bottom tab: 0 as Telegram decides (News or Contacts), 1 always Contacts. */
+    public static final String KEY_NEWS_TAB = "mg_news_tab";
+
 
     public static final String PREFS = "milliygram";
 
