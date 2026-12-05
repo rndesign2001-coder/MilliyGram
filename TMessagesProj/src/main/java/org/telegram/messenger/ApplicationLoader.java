@@ -312,6 +312,9 @@ public class ApplicationLoader extends Application {
     @Override
     public void onCreate() {
         applicationLoaderInstance = this;
+        // MilliyGram: Premium is bought through Telegram's own payment bot (as other unofficial Android apps do).
+        // The Google Play version keeps it closed: Play's billing policy does not allow payment outside Play billing.
+        BuildVars.IS_BILLING_UNAVAILABLE = isPlayStore();
         try {
             applicationContext = getApplicationContext();
         } catch (Throwable ignore) {

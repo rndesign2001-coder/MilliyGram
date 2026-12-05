@@ -14609,6 +14609,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         io.add(R.drawable.msg_calls, getString(R.string.Calls), () -> {
             presentFragment(new CallLogActivity());
         });
+        {
+            // MilliyGram: the downloads manager, always here (the header download icon shows only while downloading)
+            int mgLoading = 0;
+            for (MessageObject o : getDownloadController().downloadingFiles) {
+                if (o != null && !o.isRoundVideo() && !o.isVoice()) {
+                    mgLoading++;
+                }
+            }
+            String mgTitle = org.telegram.messenger.MgLang.t("Yuklanmalar");
+            if (mgLoading > 0) {
+                mgTitle += " · " + mgLoading + org.telegram.messenger.MgLang.t(" ta yuklanmoqda");
+            }
+            io.add(R.drawable.msg_download, mgTitle, () -> presentFragment(new MgDownloadsActivity()));
+        }
         io.addGap();
         io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
             Bundle args = new Bundle();

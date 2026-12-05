@@ -263,6 +263,8 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Telegram Premium: narxlar ko'rinadi, obuna rasmiy @PremiumBot orqali",
+            "Bosh sahifadagi ⋮ menyuda \"Yuklanmalar\" bandi",
             "Yuklanmalar menejeri: telefondagi barcha Telegram fayllari chatlar, media, fayllar va musiqa bo'yicha, hajmi bilan",
             "Pastki tablarni sozlash: Yangiliklar o'rniga doim Kontaktlar, Qo'ng'iroqlar tabi",
             "Rasmiy Telegram 13.4.4 asosiga o'tildi: yangi dumaloq video kamerasi, ovozli yozish, subtitrlar va boshqa yangiliklar",

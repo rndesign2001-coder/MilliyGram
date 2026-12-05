@@ -63,6 +63,9 @@ public class BuildVars {
     }
 
     public static boolean useInvoiceBilling() {
+        // MilliyGram: Telegram's Premium product on Google Play belongs to the official app only, so a fork always pays
+        // with Telegram's invoice (its payment bot or invoice link)
+        if (true) return true;
         return BillingController.billingClientEmpty || DEBUG_VERSION && false || ApplicationLoader.isStandaloneBuild() || isBetaApp() && false || isHuaweiStoreApp() || hasDirectCurrency();
     }
 
