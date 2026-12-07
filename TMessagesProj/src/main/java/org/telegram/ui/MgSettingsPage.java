@@ -115,6 +115,8 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_FREEZE_LOG = 212;
     private static final int ID_REVIEW_ASK = 213;
     private static final int ID_REVIEW_RATE = 214;
+    private static final int ID_SUPPORT = 215;
+    private static final int ID_DEL_TINT = 216;
     private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
@@ -256,6 +258,7 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Barqarorlik va baho")));
                 items.add(UItem.asCheck(ID_FREEZE_WATCH, org.telegram.messenger.MgLang.t("Qotishlarni aniqlash")).setChecked(org.milliygram.diag.FreezeWatchdog.isEnabled()));
                 items.add(UItem.asButton(ID_FREEZE_LOG, R.drawable.msg_log, org.telegram.messenger.MgLang.t("Qotishlar jurnali"), String.valueOf(org.milliygram.diag.FreezeLog.count())));
+                items.add(UItem.asButton(ID_SUPPORT, R.drawable.msg_report, org.telegram.messenger.MgLang.t("Yordam xizmatiga xatoni xabar berish")));
                 items.add(UItem.asCheck(ID_REVIEW_ASK, org.telegram.messenger.MgLang.t("Play'da baho so'rash")).setChecked(org.milliygram.review.AppReview.isEnabled()));
                 items.add(UItem.asButton(ID_REVIEW_RATE, R.drawable.msg_premium_liststar, org.telegram.messenger.MgLang.t("MilliyGram'ni baholash")));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Ekran 2 soniyadan ko'p qotib qolsa, qaysi joyda qotgani telefonda yozib qo'yiladi — jurnalni nusxalab dasturchiga yuborsangiz, tezroq tuzatamiz. Hech narsa o'zi tashqariga yuborilmaydi. Baho so'rash: MilliyGram imkoniyatlaridan bir necha marta foydalanganingizdan keyin Google Play'ning o'z oynasi bir marta chiqadi (faqat Play'dan o'rnatilgan ilovada, ko'pi bilan har 14 kunda va har versiyada bir marta).")));
@@ -288,6 +291,7 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Xabarlar tarixi")));
                 items.add(UItem.asCheck(ID_EDIT_SAVE, org.telegram.messenger.MgLang.t("Tahrirlangan xabarlar tarixi")).setChecked(org.milliygram.utils.EditMessage.INSTANCE.getEditMode()));
                 items.add(UItem.asButton(ID_DEL_SAVE, R.drawable.msg_delete, org.telegram.messenger.MgLang.t("O'chirilgan xabarlarni saqlash"), mgDeleteSaveName(org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType())));
+                items.add(UItem.asCheck(ID_DEL_TINT, org.telegram.messenger.MgLang.t("O'chirilgan xabarni rang bilan ajratish")).setChecked(MgConfig.getBool("mg_deleted_tint", true)));
                 items.add(UItem.asButton(ID_HISTORY_CLEAR, R.drawable.msg_clear, org.telegram.messenger.MgLang.t("Saqlangan tarixni tozalash"), mgHistorySize == null ? "…" : mgHistorySize));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi; chatning hammasi: chat → ⋮ → \"O'chirilgan xabarlar\". Tarix Telegram keshidan alohida saqlanadi: kesh tozalansa ham yo'qolmaydi. Hammasi faqat shu telefonda, har bir akkauntniki alohida, hech qayerga yuborilmaydi.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Ovoz bilan yozish")));
@@ -1200,6 +1204,19 @@ public class MgSettingsPage extends UniversalFragment {
                 }
                 break;
             }
+            case ID_SUPPORT: {
+                // a freeze log, if any, is copied first so it can be pasted straight into the group
+                final String log = org.milliygram.diag.FreezeLog.read();
+                if (!log.trim().isEmpty()) {
+                    AndroidUtilities.addToClipboard(log);
+                    android.widget.Toast.makeText(getParentActivity(), org.telegram.messenger.MgLang.t("Qotishlar jurnali nusxalandi — guruhga joylashtiring"), android.widget.Toast.LENGTH_LONG).show();
+                }
+                org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://t.me/MilliyGramHelp");
+                break;
+            }
+            case ID_DEL_TINT:
+                toggle(view, "mg_deleted_tint", true);
+                break;
             case ID_REVIEW_RATE:
                 org.milliygram.review.AppReview.openStorePage(getParentActivity());
                 break;

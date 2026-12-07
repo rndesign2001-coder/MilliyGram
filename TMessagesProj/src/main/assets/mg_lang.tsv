@@ -1987,3 +1987,6 @@ Chat → ⋮ → \"O'chirilgan xabarlar\": chatdagi barcha o'chirilgan xabarlar 
 Ovoz bilan yozish endi Telegramning o'z tizimida: nutq telefonning o'zida matnga aylanadi, o'zbek tili bilan	Голосовой ввод теперь на собственной системе Telegram: речь превращается в текст прямо на телефоне, с узбекским языком	Voice typing now uses Telegram's own system: speech turns into text right on the phone, Uzbek included
 Qotishlarni aniqlash: ekran qotsa, sababi jurnalga yoziladi (Sozlamalar → MilliyGram → Asosiy)	Обнаружение зависаний: если экран зависнет, причина записывается в журнал (Настройки → MilliyGram → Общие)	Freeze detection: if the screen freezes, the cause is written to a log (Settings → MilliyGram → General)
 Sozlamalarda saqlangan tarix hajmi va uni tozalash	Размер сохранённой истории и её очистка в настройках	Saved history size and clearing it in settings
+Yordam xizmatiga xatoni xabar berish	Сообщить об ошибке в поддержку	Report a problem to support
+Qotishlar jurnali nusxalandi — guruhga joylashtiring	Журнал зависаний скопирован — вставьте его в группу	Freeze log copied — paste it into the group
+O'chirilgan xabarni rang bilan ajratish	Выделять удалённые сообщения цветом	Highlight deleted messages in color

@@ -17516,6 +17516,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private Paint selectionOverlayPaint;
+    private Paint mgDeletedPaint;
 
     public void setupTextColors() {
         if (currentMessageObject.isOutOwner()) {
@@ -18373,6 +18374,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         canvas.restore();
                     }
                 }
+            }
+        }
+        // MilliyGram: a kept deleted message gets a red tint over its bubble (stronger on dark themes), under the content
+        if ((drawBackground || transitionParams.animateDrawBackground) && currentBackgroundDrawable != null && currentPosition == null
+                && currentMessageObject != null && currentMessageObject.deletedBy != null && !currentMessageObject.deletedBy.isEmpty()
+                && org.telegram.messenger.MgConfig.getBool("mg_deleted_tint", true)) {
+            if (mgDeletedPaint == null) {
+                mgDeletedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+            final int red = dark ? 0xFFFF5A52 : 0xFFE53935;
+            float a = (dark ? 0.26f : 0.14f) * alphaInternal * (fromParent ? getAlpha() : 1f);
+            mgDeletedPaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(red, (int) (255 * Math.max(0f, Math.min(1f, a)))));
+            if (mgDeletedPaint.getAlpha() > 0) {
+                currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, mgDeletedPaint);
             }
         }
         if (currentMessageObject != null && currentMessageObject.isRoundVideo()) {
