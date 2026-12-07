@@ -1954,3 +1954,10 @@ Pastki tablarni sozlash: Yangiliklar o'rniga doim Kontaktlar, Qo'ng'iroqlar tabi
  ta yuklanmoqda	 загружается	 downloading
 Telegram Premium: narxlar ko'rinadi, obuna rasmiy @PremiumBot orqali	Telegram Premium: видны цены, подписка через официальный @PremiumBot	Telegram Premium: prices shown, subscribe through the official @PremiumBot
 Bosh sahifadagi ⋮ menyuda \"Yuklanmalar\" bandi	Пункт «Загрузки» в меню ⋮ на главном экране	\"Downloads\" item in the ⋮ menu on the main screen
+Xabarlar tarixi	История сообщений	Message history
+Tahrirlangan xabarlar tarixi	История изменённых сообщений	Edited messages history
+O'chirilgan xabarlarni saqlash	Сохранение удалённых сообщений	Keep deleted messages
+Boshqalar o'chirganlari	Удалённые другими	Deleted by others
+Hammasi (o'zimniki ham)	Все (включая мои)	All (including mine)
+Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi. Hammasi faqat shu telefonda saqlanadi, hech qayerga yuborilmaydi. Sozlamani yoqqandan keyingi xabarlar saqlanadi.	Прежние тексты изменённого сообщения сохраняются: долгое нажатие на сообщение → «История изменений». Удалённые сообщения остаются в чате с пометкой, кто их удалил. Всё хранится только на этом телефоне и никуда не отправляется. Сохраняются сообщения, изменённые или удалённые после включения.	Earlier texts of an edited message are kept: long-press the message → "Edit history". Deleted messages stay in the chat, marked with who deleted them. Everything is stored only on this phone and never sent anywhere. Only messages edited or deleted after you turn it on are kept.
+Xabarlar tarixi: tahrirlangan va o'chirilgan xabarlarni saqlash sozlamalari qaytarildi (Sozlamalar → Xabarlar va tarjima)	История сообщений: снова доступны настройки сохранения изменённых и удалённых сообщений (Настройки → Сообщения и перевод)	Message history: the settings to keep edited and deleted messages are back (Settings → Messages and translation)

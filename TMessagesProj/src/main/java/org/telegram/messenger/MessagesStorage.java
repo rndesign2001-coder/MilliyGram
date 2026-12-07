@@ -17337,7 +17337,7 @@ public class MessagesStorage extends BaseController {
                                     TLRPC.Message oldMessage = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                                     oldMessage.readAttachPath(data, getUserConfig().clientUserId);
                                     if (org.milliygram.utils.EditMessage.INSTANCE.getEditMode()) {
-                                        org.milliygram.utils.EditMessage.INSTANCE.saveEditedMsg(oldMessage, dialogId);
+                                        org.milliygram.utils.EditMessage.INSTANCE.saveEditedMsg(oldMessage, message, dialogId);
                                     }
                                     data.reuse();
                                     if (reactionUpdates != null) {

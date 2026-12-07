@@ -110,9 +110,20 @@ object EditMessage {
         return allEditedMessages
     }
 
-    fun saveEditedMsg(oldMessage: TLRPC.Message?, dialogId: Long) {
+    /**
+     * Called when Telegram stores [newMessage] over the [oldMessage] it had. That happens for many reasons besides an
+     * edit: a link preview loaded, reactions, a bot's keyboard. Only a changed text is an edit worth keeping; saving
+     * every re-store filled the history with copies of the same text.
+     */
+    fun saveEditedMsg(oldMessage: TLRPC.Message?, newMessage: TLRPC.Message?, dialogId: Long) {
+        if (oldMessage == null) {
+            return
+        }
+        if (newMessage != null && (oldMessage.message ?: "") == (newMessage.message ?: "")) {
+            return
+        }
         val allEditedMessages = getAllEditedMessages()
-        var oldText = oldMessage?.message ?: ""
+        var oldText = oldMessage.message ?: ""
         for (message in messages) {
             val str = message.previousMessage
             if (message.id == (oldMessage?.id ?: 0) && str != null) {

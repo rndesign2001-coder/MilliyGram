@@ -106,6 +106,8 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_TAB_SECOND = 204;
     private static final int ID_TAB_CALLS = 205;
     private static final int ID_ROUND_QUALITY = 206;
+    private static final int ID_EDIT_SAVE = 207;
+    private static final int ID_DEL_SAVE = 208;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
     private static final int ID_CLEANUP = 132;
@@ -266,6 +268,10 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Chatlar ro'yxati tepasidagi hikoyalar qatori ko'rinmaydi. Hikoyalarni profil orqali ko'rish mumkin.")));
                 break;
             case PAGE_MESSAGES:
+                items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Xabarlar tarixi")));
+                items.add(UItem.asCheck(ID_EDIT_SAVE, org.telegram.messenger.MgLang.t("Tahrirlangan xabarlar tarixi")).setChecked(org.milliygram.utils.EditMessage.INSTANCE.getEditMode()));
+                items.add(UItem.asButton(ID_DEL_SAVE, R.drawable.msg_delete, org.telegram.messenger.MgLang.t("O'chirilgan xabarlarni saqlash"), mgDeleteSaveName(org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType())));
+                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi. Hammasi faqat shu telefonda saqlanadi, hech qayerga yuborilmaydi. Sozlamani yoqqandan keyingi xabarlar saqlanadi.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Tarjima")));
                 items.add(UItem.asButton(ID_TR_IN, R.drawable.msg_translate, org.telegram.messenger.MgLang.t("Xabarlarni tarjima qilish tili"), MgTranslate.nameOf(TranslateAlert2.getToLanguage())));
                 items.add(UItem.asButton(ID_TR_OUT, R.drawable.msg_language, org.telegram.messenger.MgLang.t("Yozganimni tarjima qilish tili"), MgTranslate.nameOf(MgTranslate.lastOutgoingLang())));
@@ -471,6 +477,17 @@ public class MgSettingsPage extends UniversalFragment {
         }
     }
 
+    private static String mgDeleteSaveName(int mode) {
+        switch (mode) {
+            case org.milliygram.utils.DeletedMsg.SECOND:
+                return org.telegram.messenger.MgLang.t("Boshqalar o'chirganlari");
+            case org.milliygram.utils.DeletedMsg.ALL:
+                return org.telegram.messenger.MgLang.t("Hammasi (o'zimniki ham)");
+            default:
+                return org.telegram.messenger.MgLang.t("O'chiq");
+        }
+    }
+
     /** Lets every account's bottom tabs pick up the second-tab and Calls-tab settings. */
     private static void mgNotifyTabs() {
         for (int a = 0; a < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -542,6 +559,30 @@ public class MgSettingsPage extends UniversalFragment {
             case ID_SESSION_GUARD:
                 toggle(view, "session_guard", true);
                 break;
+            case ID_EDIT_SAVE: {
+                boolean v = !org.milliygram.utils.EditMessage.INSTANCE.getEditMode();
+                org.milliygram.utils.EditMessage.INSTANCE.changeEditMode(v);
+                setChecked(view, v);
+                break;
+            }
+            case ID_DEL_SAVE: {
+                int cur = org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType();
+                int[] modes = {org.milliygram.utils.DeletedMsg.SIMPLE, org.milliygram.utils.DeletedMsg.SECOND, org.milliygram.utils.DeletedMsg.ALL};
+                CharSequence[] names = new CharSequence[modes.length];
+                for (int i = 0; i < modes.length; i++) {
+                    names[i] = (modes[i] == cur ? "✓  " : "") + mgDeleteSaveName(modes[i]);
+                }
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                b.setTitle(org.telegram.messenger.MgLang.t("O'chirilgan xabarlarni saqlash"));
+                b.setItems(names, (d, w) -> {
+                    org.milliygram.utils.DeletedMsg.INSTANCE.saveCheckType(modes[w]);
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                });
+                showDialog(b.create());
+                break;
+            }
             case ID_TIME_SEC:
                 toggle(view, "time_seconds", false);
                 getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, org.telegram.messenger.MessagesController.UPDATE_MASK_ALL);

@@ -263,6 +263,7 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Xabarlar tarixi: tahrirlangan va o'chirilgan xabarlarni saqlash sozlamalari qaytarildi (Sozlamalar → Xabarlar va tarjima)",
             "Telegram Premium: narxlar ko'rinadi, obuna rasmiy @PremiumBot orqali",
             "Bosh sahifadagi ⋮ menyuda \"Yuklanmalar\" bandi",
             "Yuklanmalar menejeri: telefondagi barcha Telegram fayllari chatlar, media, fayllar va musiqa bo'yicha, hajmi bilan",
