@@ -197,8 +197,14 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
             textView.allowClickSpoilers = false;
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             textView.setTypeface(AndroidUtilities.bold());
+            // MilliyGram: a long label used to wrap into a second line that stuck to the button's top and edge
+            // (the button is one line high); now one centred line with side padding, a smaller size, then "…"
+            textView.setGravity(Gravity.CENTER);
+            textView.setSingleLine(true);
+            textView.setMaxLines(1);
+            textView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             NotificationCenter.listenEmojiLoading(textView);
-            addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+            addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 8, 0, TLKeyboardHelper.isButtonWebView(button) ? 18 : 8, 0));
             NotificationCenter.listenEmojiLoading(textView);
 
             setTag(button);
@@ -221,6 +227,21 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
             addView(icon, LayoutHelper.createFrame(12, 12, Gravity.RIGHT | Gravity.TOP, 0, 8, 8, 0));
 
             textView.setText(ssb);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            final int width = MeasureSpec.getSize(widthMeasureSpec);
+            if (width > 0 && textView.getText() != null) {
+                final int available = width - dp(16) - (icon.getVisibility() == VISIBLE ? dp(10) : 0);
+                final android.text.TextPaint probe = new android.text.TextPaint(textView.getPaint());
+                probe.setTextSize(dp(14));
+                final float size = probe.measureText(textView.getText(), 0, textView.getText().length()) > available ? 12 : 14;
+                if (Math.abs(textView.getTextSize() - AndroidUtilities.dp(size)) > 0.5f) {
+                    textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size); // only when it changes: no layout loop
+                }
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
 
         public void setPositionFlags(boolean isLeft, boolean isTop, boolean isRight, boolean isBottom) {
