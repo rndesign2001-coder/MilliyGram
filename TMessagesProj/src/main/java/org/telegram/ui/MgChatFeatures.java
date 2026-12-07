@@ -65,6 +65,7 @@ public class MgChatFeatures {
     public static final int MENU_MEMBERS_CLEAN = 9028;
     public static final int MENU_GROWTH = 9029;
     public static final int MENU_CARD = 9030;
+    public static final int MENU_VOICE_TRANSLATE = 9031;
 
     // ================= Avto-tarjima (chat bo'yicha) =================
 

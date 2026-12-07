@@ -9177,6 +9177,36 @@ public class ChatActivityEnterView extends FrameLayout implements
         ensureDictation().start();
     }
 
+    /**
+     * MilliyGram: the chat menu's "Voice typing" starts Telegram's on-device dictation straight away. False when it can't
+     * run here (no speech models from the server, the field can't take text, voice is off); the caller then falls back
+     * to the system recognizer. Without the microphone permission it asks for it and returns true (tap again).
+     */
+    public boolean mgDictationAvailable() {
+        return org.telegram.ui.Dictation.DictationAsr.isUsable() && dictationTargetAvailable();
+    }
+
+    public boolean mgStartDictation() {
+        if (!mgDictationAvailable()) {
+            return false;
+        }
+        if (isDictationListening()) {
+            return true;
+        }
+        final Activity activity = parentActivity;
+        if (Build.VERSION.SDK_INT >= 23 && activity != null && activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3);
+            return true;
+        }
+        try {
+            ensureDictation().start();
+            return true;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+    }
+
     // ---------------------------------------------------------------- [AI-ALWAYS] "Always use in this chat"
     // The AI Editor's per-chat setting: sparkles on the send button while on; on send the text is rewritten by the
     // sheet's own request (wave inside the send circle while it runs), rebuilt in place by the dictation Enhance rebuild

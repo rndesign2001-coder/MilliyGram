@@ -3468,6 +3468,7 @@ public class ChatActivity extends BaseFragment implements
     public void onFragmentDestroy() {
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
+        org.milliygram.review.AppReview.askPending(org.milliygram.review.AppReview.Feature.CHAT_LOCK, org.milliygram.review.AppReview.Feature.VOICE_TYPING);
         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
         super.onFragmentDestroy();
         if (instance == this) {
@@ -3879,6 +3880,9 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 } else if (id == MgChatLock.MENU_ID) {
                     MgChatLock.toggleLock(ChatActivity.this, currentAccount, dialog_id);
+                    if (org.telegram.messenger.MgConfig.isDialogLocked(currentAccount, dialog_id)) {
+                        org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.CHAT_LOCK, false);
+                    }
                     return;
                 } else if (id == MgChatLock.MENU_ID_HIDE) {
                     MgHiddenActivity.toggleHidden(ChatActivity.this, currentAccount, dialog_id);
@@ -3918,6 +3922,13 @@ public class ChatActivity extends BaseFragment implements
                     MgMessageTools.showTemplates(ChatActivity.this, ChatActivity.this);
                     return;
                 } else if (id == MgChatFeatures.MENU_VOICE_TYPING) {
+                    // Telegram's own on-device dictation first; the system recognizer only where it can't run
+                    if (chatActivityEnterView == null || !chatActivityEnterView.mgStartDictation()) {
+                        MgVoiceTyping.open(ChatActivity.this);
+                    }
+                    org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.VOICE_TYPING, false);
+                    return;
+                } else if (id == MgChatFeatures.MENU_VOICE_TRANSLATE) {
                     MgVoiceTyping.open(ChatActivity.this);
                     return;
                 } else if (id == MgChatFeatures.MENU_ONE_TIME_VOICE) {
@@ -21060,8 +21071,13 @@ public class ChatActivity extends BaseFragment implements
             write.add(R.drawable.msg_text_outlined, MgChatFeatures.autoTextMenuTitle(currentAccount, dialog_id), () -> run.run(MgChatFeatures.MENU_AUTO_TEXT));
             write.add(R.drawable.msg_translate, MgChatFeatures.autoTranslateMenuTitle(currentAccount, dialog_id), () -> run.run(MgChatFeatures.MENU_AUTO_TRANSLATE));
             write.add(R.drawable.msg_saved, org.telegram.messenger.MgLang.t("Tezkor shablonlar"), () -> run.run(MgChatFeatures.MENU_TEMPLATES));
-            if (MgVoiceTyping.isAvailable(getParentActivity())) {
+            final boolean mgTgDictation = chatActivityEnterView != null && chatActivityEnterView.mgDictationAvailable();
+            final boolean mgSysVoice = MgVoiceTyping.isAvailable(getParentActivity());
+            if (mgTgDictation || mgSysVoice) {
                 write.add(R.drawable.input_mic, org.telegram.messenger.MgLang.t("Ovoz bilan yozish"), () -> run.run(MgChatFeatures.MENU_VOICE_TYPING));
+            }
+            if (mgTgDictation && mgSysVoice) {
+                write.add(R.drawable.msg_translate, org.telegram.messenger.MgLang.t("Gapirib, tarjima qilib yozish"), () -> run.run(MgChatFeatures.MENU_VOICE_TRANSLATE));
             }
             if (MgChatFeatures.canOneTimeVoice(currentUser)) {
                 write.add(R.drawable.msg_voicechat, MgChatFeatures.oneTimeVoiceMenuTitle(currentAccount, dialog_id), () -> run.run(MgChatFeatures.MENU_ONE_TIME_VOICE));
@@ -21098,7 +21114,10 @@ public class ChatActivity extends BaseFragment implements
         }
         if (currentEncryptedChat == null && org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType() != org.milliygram.utils.DeletedMsg.SIMPLE) {
             // MilliyGram delete-save: this chat's kept deleted messages, also those that no longer show in the chat
-            info.add(R.drawable.menu_views_recent, org.telegram.messenger.MgLang.t("O'chirilgan xabarlar"), () -> presentFragment(new org.milliygram.ui.message_history.DeletedMessagesScreen(dialog_id)));
+            info.add(R.drawable.menu_views_recent, org.telegram.messenger.MgLang.t("O'chirilgan xabarlar"), () -> {
+                presentFragment(new org.milliygram.ui.message_history.DeletedMessagesScreen(dialog_id));
+                org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.DELETED_MESSAGES, false);
+            });
         }
         sections.add(info);
         return sections;
@@ -35712,6 +35731,7 @@ public class ChatActivity extends BaseFragment implements
         switch (option) {
             case OPTION_MG_EDIT_HISTORY: {
                 presentFragment(new org.milliygram.ui.message_history.MessageHistory(selectedObject, dialog_id));
+                org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.EDIT_HISTORY, false);
                 break;
             }
             case OPTION_RETRY: {

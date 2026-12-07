@@ -183,6 +183,7 @@ class MessageHistory(val msg: MessageObject, var dialogId: Long) : BaseFragment(
         if (avatarContainer != null) {
             avatarContainer!!.onDestroy()
         }
+        org.milliygram.review.AppReview.askPending(org.milliygram.review.AppReview.Feature.EDIT_HISTORY)
         super.onFragmentDestroy()
     }
 }

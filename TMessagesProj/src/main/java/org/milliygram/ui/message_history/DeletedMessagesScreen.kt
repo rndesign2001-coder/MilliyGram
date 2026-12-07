@@ -55,6 +55,11 @@ class DeletedMessagesScreen(private val dialogId: Long) : BaseFragment() {
     private var adapter: RecyclerView.Adapter<Holder>? = null
     private var emptyView: View? = null
 
+    override fun onFragmentDestroy() {
+        org.milliygram.review.AppReview.askPending(org.milliygram.review.AppReview.Feature.DELETED_MESSAGES)
+        super.onFragmentDestroy()
+    }
+
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)

@@ -345,6 +345,11 @@ public class ApplicationLoader extends Application {
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
         }
+        try {
+            org.milliygram.diag.FreezeWatchdog.install(); // MilliyGram: ekran qotishlarini aniqlash
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();

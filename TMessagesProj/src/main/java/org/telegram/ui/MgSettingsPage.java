@@ -110,6 +110,11 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_EDIT_SAVE = 207;
     private static final int ID_DEL_SAVE = 208;
     private static final int ID_HISTORY_CLEAR = 209;
+    private static final int ID_VOICE_TYPING = 210;
+    private static final int ID_FREEZE_WATCH = 211;
+    private static final int ID_FREEZE_LOG = 212;
+    private static final int ID_REVIEW_ASK = 213;
+    private static final int ID_REVIEW_RATE = 214;
     private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
@@ -248,6 +253,12 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Qidiruv")));
                 items.add(UItem.asButton(ID_CHAT_FINDER, R.drawable.msg_search, org.telegram.messenger.MgLang.t("Foydalanuvchi nomini tekshirish")));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("@username yozing — band yoki bo'shligini darhol ko'rsatadi va mavjud bo'lsa, chatni ochadi.")));
+                items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Barqarorlik va baho")));
+                items.add(UItem.asCheck(ID_FREEZE_WATCH, org.telegram.messenger.MgLang.t("Qotishlarni aniqlash")).setChecked(org.milliygram.diag.FreezeWatchdog.isEnabled()));
+                items.add(UItem.asButton(ID_FREEZE_LOG, R.drawable.msg_log, org.telegram.messenger.MgLang.t("Qotishlar jurnali"), String.valueOf(org.milliygram.diag.FreezeLog.count())));
+                items.add(UItem.asCheck(ID_REVIEW_ASK, org.telegram.messenger.MgLang.t("Play'da baho so'rash")).setChecked(org.milliygram.review.AppReview.isEnabled()));
+                items.add(UItem.asButton(ID_REVIEW_RATE, R.drawable.msg_premium_liststar, org.telegram.messenger.MgLang.t("MilliyGram'ni baholash")));
+                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Ekran 2 soniyadan ko'p qotib qolsa, qaysi joyda qotgani telefonda yozib qo'yiladi — jurnalni nusxalab dasturchiga yuborsangiz, tezroq tuzatamiz. Hech narsa o'zi tashqariga yuborilmaydi. Baho so'rash: MilliyGram imkoniyatlaridan bir necha marta foydalanganingizdan keyin Google Play'ning o'z oynasi bir marta chiqadi (faqat Play'dan o'rnatilgan ilovada, ko'pi bilan har 14 kunda va har versiyada bir marta).")));
                 break;
             case PAGE_CHATLIST: {
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Jildlar")));
@@ -279,6 +290,9 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asButton(ID_DEL_SAVE, R.drawable.msg_delete, org.telegram.messenger.MgLang.t("O'chirilgan xabarlarni saqlash"), mgDeleteSaveName(org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType())));
                 items.add(UItem.asButton(ID_HISTORY_CLEAR, R.drawable.msg_clear, org.telegram.messenger.MgLang.t("Saqlangan tarixni tozalash"), mgHistorySize == null ? "…" : mgHistorySize));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi; chatning hammasi: chat → ⋮ → \"O'chirilgan xabarlar\". Tarix Telegram keshidan alohida saqlanadi: kesh tozalansa ham yo'qolmaydi. Hammasi faqat shu telefonda, har bir akkauntniki alohida, hech qayerga yuborilmaydi.")));
+                items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Ovoz bilan yozish")));
+                items.add(UItem.asButton(ID_VOICE_TYPING, R.drawable.msg2_speech, org.telegram.messenger.MgLang.t("Telegram ovozni tanish tizimi")));
+                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Chat → ⋮ → MilliyGram vositalari → \"Ovoz bilan yozish\" endi Telegramning o'z tizimini ishga tushiradi: nutq telefonning o'zida matnga aylanadi, o'zbek tili ham bor. Bu yerda tillarni, modellarni va jonli matnni sozlaysiz. Telegram tizimi ishlamaydigan telefonda avvalgi (Google) usul ishlatiladi.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Tarjima")));
                 items.add(UItem.asButton(ID_TR_IN, R.drawable.msg_translate, org.telegram.messenger.MgLang.t("Xabarlarni tarjima qilish tili"), MgTranslate.nameOf(TranslateAlert2.getToLanguage())));
                 items.add(UItem.asButton(ID_TR_OUT, R.drawable.msg_language, org.telegram.messenger.MgLang.t("Yozganimni tarjima qilish tili"), MgTranslate.nameOf(MgTranslate.lastOutgoingLang())));
@@ -1170,6 +1184,52 @@ public class MgSettingsPage extends UniversalFragment {
                 mgNotifyTabs();
                 break;
             }
+            case ID_FREEZE_WATCH: {
+                boolean on = !org.milliygram.diag.FreezeWatchdog.isEnabled();
+                org.milliygram.diag.FreezeWatchdog.setEnabled(on);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(on);
+                }
+                break;
+            }
+            case ID_REVIEW_ASK: {
+                boolean on = !org.milliygram.review.AppReview.isEnabled();
+                org.milliygram.review.AppReview.setEnabled(on);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(on);
+                }
+                break;
+            }
+            case ID_REVIEW_RATE:
+                org.milliygram.review.AppReview.openStorePage(getParentActivity());
+                break;
+            case ID_FREEZE_LOG: {
+                final String text = org.milliygram.diag.FreezeLog.read();
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                b.setTitle(org.telegram.messenger.MgLang.t("Qotishlar jurnali"));
+                if (text.trim().isEmpty()) {
+                    b.setMessage(org.telegram.messenger.MgLang.t("Hozircha qotish qayd etilmagan."));
+                    b.setPositiveButton(org.telegram.messenger.MgLang.t("Yopish"), null);
+                } else {
+                    b.setMessage(text.length() > 4000 ? text.substring(0, 4000) + "\n…" : text);
+                    b.setPositiveButton(org.telegram.messenger.MgLang.t("Nusxalash"), (d, w) -> {
+                        AndroidUtilities.addToClipboard(text);
+                        BulletinFactory.of(this).createCopyBulletin(org.telegram.messenger.MgLang.t("Nusxalandi")).show();
+                    });
+                    b.setNegativeButton(org.telegram.messenger.MgLang.t("Tozalash"), (d, w) -> {
+                        org.milliygram.diag.FreezeLog.clear();
+                        if (listView != null && listView.adapter != null) {
+                            listView.adapter.update(true);
+                        }
+                    });
+                    b.setNeutralButton(org.telegram.messenger.MgLang.t("Yopish"), null);
+                }
+                showDialog(b.create());
+                break;
+            }
+            case ID_VOICE_TYPING:
+                presentFragment(new org.telegram.ui.Dictation.SpeechSettingsActivity());
+                break;
             case ID_ROUND_QUALITY:
                 presentFragment(new RoundVideoSettingsActivity());
                 break;

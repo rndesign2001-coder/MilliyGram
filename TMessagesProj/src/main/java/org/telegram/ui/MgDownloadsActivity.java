@@ -103,6 +103,7 @@ public class MgDownloadsActivity extends BaseFragment implements NotificationCen
     public boolean onFragmentCreate() {
         getNotificationCenter().addObserver(this, NotificationCenter.onDownloadingFilesChanged);
         getNotificationCenter().addObserver(this, NotificationCenter.fileLoaded);
+        org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.DOWNLOADS, false);
         return super.onFragmentCreate();
     }
 
@@ -111,6 +112,7 @@ public class MgDownloadsActivity extends BaseFragment implements NotificationCen
         destroyed = true;
         getNotificationCenter().removeObserver(this, NotificationCenter.onDownloadingFilesChanged);
         getNotificationCenter().removeObserver(this, NotificationCenter.fileLoaded);
+        org.milliygram.review.AppReview.askPending(org.milliygram.review.AppReview.Feature.DOWNLOADS);
         super.onFragmentDestroy();
     }
 
