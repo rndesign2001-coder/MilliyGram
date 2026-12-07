@@ -2,8 +2,7 @@
  * MilliyGram — norasmiy Telegram klienti.
  * GNU GPL v2 yoki keyingi versiya asosida tarqatiladi.
  *
- * Avto-imzo, chat avto-tarjimasi, qo'shilish so'rovlari va "barcha akkauntlardan qo'shilish" g'oyalari
- * Novagram (VipAds LLC, GPL v2) dan olingan va MilliyGram uchun Java'da qayta yozilgan.
+ * Avto-imzo, chat avto-tarjimasi, qo'shilish so'rovlari va "barcha akkauntlardan qo'shilish".
  */
 
 package org.telegram.ui;

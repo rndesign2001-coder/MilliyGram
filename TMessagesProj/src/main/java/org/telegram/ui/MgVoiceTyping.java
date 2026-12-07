@@ -1,8 +1,6 @@
 /*
  * MilliyGram — norasmiy Telegram klienti.
  * GNU GPL v2 yoki keyingi versiya asosida tarqatiladi.
- *
- * Tarjima qismi Novagram (VipAds LLC, GPL v2) kodidan olingan.
  */
 
 package org.telegram.ui;

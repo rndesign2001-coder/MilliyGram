@@ -263,12 +263,12 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
-            "Xabarlar tarixi: tahrirlangan va o'chirilgan xabarlarni saqlash sozlamalari qaytarildi (Sozlamalar → Xabarlar va tarjima)",
-            "Telegram Premium: narxlar ko'rinadi, obuna rasmiy @PremiumBot orqali",
-            "Bosh sahifadagi ⋮ menyuda \"Yuklanmalar\" bandi",
-            "Yuklanmalar menejeri: telefondagi barcha Telegram fayllari chatlar, media, fayllar va musiqa bo'yicha, hajmi bilan",
-            "Pastki tablarni sozlash: Yangiliklar o'rniga doim Kontaktlar, Qo'ng'iroqlar tabi",
-            "Rasmiy Telegram 13.4.4 asosiga o'tildi: yangi dumaloq video kamerasi, ovozli yozish, subtitrlar va boshqa yangiliklar",
+            "Xabarlar tarixi yangilandi: o'chirilgan va tahrirlangan xabarlar alohida bazada, har bir akkauntniki alohida saqlanadi — kesh tozalansa ham yo'qolmaydi",
+            "O'chirilgan xabarlar chatni qayta ochganda ham joyida turadi, kim o'chirgani aniqroq ko'rsatiladi",
+            "Chat → ⋮ → \"O'chirilgan xabarlar\": chatdagi barcha o'chirilgan xabarlar ro'yxati",
+            "Ovoz bilan yozish endi Telegramning o'z tizimida: nutq telefonning o'zida matnga aylanadi, o'zbek tili bilan",
+            "Qotishlarni aniqlash: ekran qotsa, sababi jurnalga yoziladi (Sozlamalar → MilliyGram → Asosiy)",
+            "Sozlamalarda saqlangan tarix hajmi va uni tozalash",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

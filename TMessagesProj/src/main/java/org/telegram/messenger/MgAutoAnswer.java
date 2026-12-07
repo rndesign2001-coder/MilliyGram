@@ -2,7 +2,7 @@
  * MilliyGram — norasmiy Telegram klienti.
  * GNU GPL v2 yoki keyingi versiya asosida tarqatiladi.
  *
- * G'oya Novagram (VipAds LLC, GPL v2) "Auto-answer" funksiyasidan olingan va MilliyGram uchun qayta yozilgan.
+ * Avto-javob: MilliyGram uchun yozilgan.
  */
 
 package org.telegram.messenger;
