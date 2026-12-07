@@ -1254,7 +1254,7 @@ public class ChatActivity extends BaseFragment implements
     private float switchingFromTopicsProgress;
 
     public final static int OPTION_RETRY = 0;
-    public final static int OPTION_FENIX_EDIT_HISTORY = 1000;
+    public final static int OPTION_MG_EDIT_HISTORY = 1000;
     public final static int OPTION_DELETE = 1;
 
     public static ChatActivity instance;
@@ -4118,6 +4118,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                     AlertsCreator.createClearOrDeleteDialogAlert(ChatActivity.this, id == clear_history, currentChat, currentUser, currentEncryptedChat != null, true, false, canDeleteHistory, (param) -> {
                         if (id == clear_history && ChatObject.isChannel(currentChat) && (!currentChat.megagroup || ChatObject.isPublic(currentChat))) {
+                            org.milliygram.utils.HistoryDb.forgetChat(currentAccount, dialog_id); // delete-save: the user's own clear takes the chat's kept messages with it
                             getMessagesController().deleteDialog(dialog_id, 2, param);
                         } else {
                             if (id != clear_history) {
@@ -13652,6 +13653,7 @@ public class ChatActivity extends BaseFragment implements
                     getMessagesController().getTopicsController().onTopicsDeletedServerSide(currentChat.id, threadId);
                 }
             } else {
+                org.milliygram.utils.HistoryDb.forgetChat(currentAccount, dialog_id); // delete-save: the user's own clear/delete takes the chat's kept messages with it
                 getMessagesController().deleteDialog(dialog_id, 1, revoke);
                 getMessagesStorage().removeAllTopics(dialog_id);
                 getMessagesController().getTopicsController().reloadTopics(-dialog_id);
@@ -21094,6 +21096,10 @@ public class ChatActivity extends BaseFragment implements
         if (currentChat != null && MgDeleteMine.canUse(currentChat)) {
             info.add(R.drawable.msg_delete, org.telegram.messenger.MgLang.t("Barcha xabarlarimni o'chirish"), () -> MgDeleteMine.start(ChatActivity.this, currentAccount, dialog_id));
         }
+        if (currentEncryptedChat == null && org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType() != org.milliygram.utils.DeletedMsg.SIMPLE) {
+            // MilliyGram delete-save: this chat's kept deleted messages, also those that no longer show in the chat
+            info.add(R.drawable.menu_views_recent, org.telegram.messenger.MgLang.t("O'chirilgan xabarlar"), () -> presentFragment(new org.milliygram.ui.message_history.DeletedMessagesScreen(dialog_id)));
+        }
         sections.add(info);
         return sections;
     }
@@ -22267,7 +22273,7 @@ public class ChatActivity extends BaseFragment implements
             if (msg.deletedBy != null && !msg.deletedBy.isEmpty()) {
                 continue;
             }
-            String mark = DeletedMsg.INSTANCE.whoDelete(dialog_id, msg.messageOwner.id);
+            String mark = DeletedMsg.INSTANCE.whoDelete(currentAccount, dialog_id, msg.messageOwner.id);
             if (mark != null && !mark.isEmpty()) {
                 msg.deletedBy = mark;
                 cell.forceResetMessageObject();
@@ -24149,13 +24155,14 @@ public class ChatActivity extends BaseFragment implements
                 scheduleNowDialog.dismiss();
                 scheduleNowDialog = null;
             }
-            // Milliy delete-save: keep deleted messages visible (and tag who deleted them) based on the chosen mode.
-            boolean mgDeletedBy = DeletedMsg.INSTANCE.getMyDelete();
+            // MilliyGram delete-save: keep deleted messages visible (and tag who deleted them) based on the chosen mode. Who
+            // deleted them comes with the notification (args[7], set by MessagesController.deleteMessages): this app
+            // deleting something is By.Me, anything without it is a server update, a deletion by others.
             int mgDeletedType = DeletedMsg.INSTANCE.getCheckType();
-            By mgBy = mgDeletedBy ? By.Me : By.You;
-            if (mgDeletedBy) {
-                DeletedMsg.INSTANCE.setMyDelete(false);
-            }
+            By mgBy = args.length > 7 && args[7] instanceof By ? (By) args[7] : By.You;
+            // Never kept: scheduled messages, quick replies and welcome messages (a scheduled one going out is deleted
+            // here, it must leave the list, not stay tagged "Deleted"), and ephemeral bot messages.
+            boolean mgNeverKeep = chatMode == MODE_SCHEDULED || chatMode == MODE_QUICK_REPLIES || chatMode == MODE_WELCOME_MESSAGES;
             ArrayList<Integer> mgUnsent = new ArrayList<>();
             ArrayList<Integer> mgKeepable = new ArrayList<>();
             for (int i = 0; i < markAsDeletedMessages.size(); i++) {
@@ -24166,7 +24173,7 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject mgMsg = messagesDict[0].get(mgId);
                 boolean mgSending = mgMsg != null && mgMsg.messageOwner != null
                         && mgMsg.messageOwner.send_state != MessageObject.MESSAGE_SEND_STATE_SENT;
-                if (mgSending) {
+                if (mgSending || mgNeverKeep || MessageObject.isEphemeralMessageId(mgId)) {
                     mgUnsent.add(mgId);
                 } else {
                     mgKeepable.add(mgId);
@@ -24199,7 +24206,7 @@ public class ChatActivity extends BaseFragment implements
             } else if (DeletedMsg.ALL == mgDeletedType) {
                 ArrayList<Integer> mgM = new ArrayList<>();
                 if (mgBy == By.Me) {
-                    mgM.addAll(DeletedMsg.INSTANCE.sortDeletedIds(dialog_id, mgKeepable));
+                    mgM.addAll(DeletedMsg.INSTANCE.sortDeletedIds(currentAccount, dialog_id, mgKeepable));
                 }
                 mgM.addAll(mgUnsent);
                 if (!mgM.isEmpty()) {
@@ -35703,7 +35710,7 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         switch (option) {
-            case OPTION_FENIX_EDIT_HISTORY: {
+            case OPTION_MG_EDIT_HISTORY: {
                 presentFragment(new org.milliygram.ui.message_history.MessageHistory(selectedObject, dialog_id));
                 break;
             }
@@ -40281,7 +40288,7 @@ public class ChatActivity extends BaseFragment implements
 
                     // Milliy delete-save: restore the "deleted" mark for saved-deleted messages across sessions.
                     if (message.deletedBy == null || message.deletedBy.isEmpty()) {
-                        message.deletedBy = DeletedMsg.INSTANCE.whoDelete(dialog_id, message.messageOwner.id);
+                        message.deletedBy = DeletedMsg.INSTANCE.whoDelete(currentAccount, dialog_id, message.messageOwner.id);
                     }
                     messageCell.setShowTopic(true);
                     messageCell.setMessageObject(message, groupedMessages, pinnedBottom, pinnedTop, firstInChat, lastInChatList);
@@ -48612,7 +48619,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 if (((message.messageOwner.flags & TLRPC.MESSAGE_FLAG_EDITED) != 0 || message.isEditing()) && EditMessage.INSTANCE.getEditMode()) {
                     items.add(LanguageCode.INSTANCE.getMyTitles(390));
-                    options.add(OPTION_FENIX_EDIT_HISTORY);
+                    options.add(OPTION_MG_EDIT_HISTORY);
                     icons.add(R.drawable.menu_views_recent);
                 }
             } else {

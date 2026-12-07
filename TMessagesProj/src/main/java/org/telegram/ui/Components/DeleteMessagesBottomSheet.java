@@ -20,7 +20,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.milliygram.utils.By;
-import org.milliygram.utils.DeletedMsg;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.ChatObject;
@@ -1128,11 +1127,9 @@ public class DeleteMessagesBottomSheet extends BottomSheetWithRecyclerListView {
             }
         } else {
             if (!supergroupMessageIds.isEmpty()) {
-                DeletedMsg.INSTANCE.setMyDelete(true);
                 MessagesController.getInstance(currentAccount).deleteMessages(supergroupMessageIds, null, null, -inChat.id, topicId, false, mode, By.Me);
             }
             if (!groupMessageIds.isEmpty()) {
-                DeletedMsg.INSTANCE.setMyDelete(true);
                 MessagesController.getInstance(currentAccount).deleteMessages(groupMessageIds, null, null, mergeDialogId, topicId, true, mode, By.Me);
             }
         }

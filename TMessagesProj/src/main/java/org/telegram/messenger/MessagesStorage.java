@@ -33,7 +33,7 @@ import androidx.collection.LongSparseArray;
 
 import org.milliygram.utils.By;
 import org.milliygram.utils.DeletedMsg;
-import org.milliygram.utils.WhoDeletedMsg;
+import org.milliygram.utils.HistoryDb;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
@@ -15496,27 +15496,65 @@ public class MessagesStorage extends BaseController {
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
 
-        // Milliy delete-save: capture deleted messages instead of removing them, depending on the chosen mode.
+        // MilliyGram delete-save: capture deleted messages instead of removing them, depending on the chosen mode. A deletion
+        // by the user (By.Me) is looked at in every mode: it removes a kept message for good, its saved copy included.
         int deletedType = DeletedMsg.INSTANCE.getCheckType();
-        if ((DeletedMsg.SECOND == deletedType || DeletedMsg.ALL == deletedType) && !clear) {
+        // Only chat messages are kept. Scheduled messages, quick replies and welcome messages live in their own tables
+        // and count their ids on their own: a scheduled message going out is deleted by the server under its scheduled
+        // id, and looking that id up in messages_v2 hit an unrelated chat message with the same id (ids start at 1 in
+        // both), which was then kept and tagged "Deleted" -- or, for the user's own delete, lost its kept copy.
+        boolean chatMessages = mode != ChatActivity.MODE_SCHEDULED && mode != ChatActivity.MODE_QUICK_REPLIES && mode != ChatActivity.MODE_WELCOME_MESSAGES;
+        if ((DeletedMsg.SECOND == deletedType || DeletedMsg.ALL == deletedType || By.Me == whoDeleted) && !clear && chatMessages) {
+            // Only genuinely delivered messages may be "saved as deleted". A message the user is aborting
+            // mid-send — pressing X on a still-uploading video — must NOT be preserved; it has to stay in
+            // `messages` so it is hard-deleted below, otherwise the cancelled upload lingers with a "deleted"
+            // tag forever. The right signal for that is send_state, NOT the id sign: an in-flight send has
+            // send_state = 1, a delivered message has send_state = 0. Filtering on `send_state = 0` in SQL
+            // (below) drops cancelled/unsent sends while still preserving secret-chat messages, whose real
+            // delivered messages carry negative local ids exactly like unsent ones do — an id>0 test would
+            // silently stop capturing them. See DeletedMsg / SendMessagesHelper.cancelSendingMessage.
             ArrayList<Integer> savable = new ArrayList<>();
             for (int i = 0; i < messages.size(); i++) {
                 Integer id = messages.get(i);
-                if (id != null) {
+                // Ephemeral bot messages ("only you can see this") are meant to go away, like an auto-delete timer's:
+                // never kept, hard-deleted below.
+                if (id != null && !MessageObject.isEphemeralMessageId(id)) {
                     savable.add(id);
                 }
             }
             if (!savable.isEmpty()) {
-                ArrayList<WhoDeletedMsg> found = new ArrayList<>();
+                // Collect the (dialogId, mid) of the savable messages that actually exist in storage AND are
+                // fully delivered (send_state = 0), with their stored bytes: the kept copy, which outlives this
+                // cache. Done once here rather than inside a mutating per-row loop, so a multi-message delete can
+                // never double-save entries or drop some.
+                ArrayList<HistoryDb.Kept> found = new ArrayList<>();
+                // Messages whose auto-delete time has run out, in a delete not by the user: the timer's delete (see
+                // HistoryDb.KIND_AUTO_DELETED), handled below as the app's own timer deletes them, By.Me.
+                ArrayList<HistoryDb.Kept> timed = new ArrayList<>();
+                int who = DeletedMsg.whoCode(whoDeleted);
+                int now = getConnectionsManager().getCurrentTime();
                 try {
                     String myIds = TextUtils.join(",", savable);
                     if (dialogId != 0) {
-                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, mid FROM messages_v2 WHERE mid IN(%s) AND uid = %d AND send_state = 0", myIds, dialogId));
+                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, mid, data FROM messages_v2 WHERE mid IN(%s) AND uid = %d AND send_state = 0", myIds, dialogId));
                     } else {
-                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, mid FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0 AND send_state = 0", myIds));
+                        cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, mid, data FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0 AND send_state = 0", myIds));
                     }
                     while (cursor.next()) {
-                        found.add(new WhoDeletedMsg(cursor.longValue(0), cursor.intValue(1), whoDeleted));
+                        byte[] data = cursor.byteArrayValue(2);
+                        int kind = HistoryDb.keptKind(data, now);
+                        // The "History cleared" placeholder Telegram writes in place of a chat's last message when
+                        // the user clears the chat: the server deleting that message later is the user's own clear,
+                        // not a deletion to keep. Left out here, it is hard-deleted below as usual.
+                        if (kind == HistoryDb.KIND_CLEARED) {
+                            continue;
+                        }
+                        HistoryDb.Kept kept = new HistoryDb.Kept(cursor.longValue(0), cursor.intValue(1), who, data);
+                        if (kind == HistoryDb.KIND_AUTO_DELETED && By.Me != whoDeleted) {
+                            timed.add(kept);
+                        } else {
+                            found.add(kept);
+                        }
                     }
                 } catch (Exception e) {
                 } finally {
@@ -15527,29 +15565,57 @@ public class MessagesStorage extends BaseController {
                 }
 
                 if (!found.isEmpty()) {
-                    if (DeletedMsg.SECOND == deletedType && By.Me != whoDeleted) {
-                        ArrayList<WhoDeletedMsg> deletedMsgs = DeletedMsg.INSTANCE.getAllIds();
-                        deletedMsgs.addAll(found);
-                        DeletedMsg.INSTANCE.saveDeletedMessagesId(deletedMsgs);
+                    // Marks belong to this account: in private chats, basic groups and bots message ids are counted
+                    // per account, so a mark without one showed on another account's message with the same id.
+                    long accountUid = getUserConfig().getClientUserId();
+                    if (By.Me == whoDeleted && DeletedMsg.ALL != deletedType) {
+                        // The user deleted it: hard-deleted below as usual, and a kept copy is forgotten too.
+                        HistoryDb.INSTANCE.removeDeleted(accountUid, found);
+                    } else if (DeletedMsg.SECOND == deletedType) {
+                        HistoryDb.INSTANCE.addDeleted(accountUid, found);
+                        // Preserve the saved messages: drop them from the hard-delete set. Unsent ids (never
+                        // in `found`) stay in `messages` and are hard-deleted below. Integer.valueOf: remove the id,
+                        // not the element at that index.
                         for (int i = 0; i < found.size(); i++) {
-                            messages.remove(found.get(i).getId());
+                            messages.remove(Integer.valueOf(found.get(i).getMsgId()));
                         }
                     } else if (DeletedMsg.ALL == deletedType) {
-                        ArrayList<WhoDeletedMsg> deletedMsgs = DeletedMsg.INSTANCE.getAllIds();
-                        ArrayList<Integer> alreadySaved = new ArrayList<>();
-                        if (By.Me == whoDeleted) {
-                            alreadySaved.addAll(DeletedMsg.INSTANCE.sortDeletedIds(dialogId, savable));
+                        // A By.Me re-delete of an already-saved message really removes it.
+                        ArrayList<HistoryDb.Kept> alreadySaved = By.Me == whoDeleted ? HistoryDb.INSTANCE.keptAmong(accountUid, found) : new ArrayList<>();
+                        ArrayList<HistoryDb.Kept> toKeep = new ArrayList<>(found);
+                        toKeep.removeAll(alreadySaved);
+                        HistoryDb.INSTANCE.removeDeleted(accountUid, alreadySaved);
+                        HistoryDb.INSTANCE.addDeleted(accountUid, toKeep);
+                        for (int i = 0; i < toKeep.size(); i++) {
+                            messages.remove(Integer.valueOf(toKeep.get(i).getMsgId()));
                         }
-                        deletedMsgs.addAll(found);
-                        DeletedMsg.INSTANCE.saveDeletedMessagesId(deletedMsgs);
-                        for (int i = 0; i < found.size(); i++) {
-                            messages.remove(found.get(i).getId());
+                    }
+                }
+                if (!timed.isEmpty()) {
+                    // As the By.Me branches above: hard-deleted below and a kept copy forgotten; in the "all" mode,
+                    // which keeps the user's own deletes too, kept as deleted by the user unless kept already.
+                    long accountUid = getUserConfig().getClientUserId();
+                    if (DeletedMsg.ALL == deletedType) {
+                        ArrayList<HistoryDb.Kept> alreadySaved = HistoryDb.INSTANCE.keptAmong(accountUid, timed);
+                        ArrayList<HistoryDb.Kept> toKeep = new ArrayList<>();
+                        for (int i = 0; i < timed.size(); i++) {
+                            HistoryDb.Kept k = timed.get(i);
+                            if (!alreadySaved.contains(k)) {
+                                toKeep.add(new HistoryDb.Kept(k.getDialogId(), k.getMsgId(), HistoryDb.WHO_ME, k.getData()));
+                            }
                         }
-                        messages.addAll(alreadySaved);
+                        HistoryDb.INSTANCE.removeDeleted(accountUid, alreadySaved);
+                        HistoryDb.INSTANCE.addDeleted(accountUid, toKeep);
+                        for (int i = 0; i < toKeep.size(); i++) {
+                            messages.remove(Integer.valueOf(toKeep.get(i).getMsgId()));
+                        }
+                    } else {
+                        HistoryDb.INSTANCE.removeDeleted(accountUid, timed);
                     }
                 }
             }
         }
+
         try {
             if (getUserConfig().getClientUserId() == dialogId) {
                 database.executeFast(String.format(Locale.US, "DELETE FROM tag_message_id WHERE mid IN(%s)", TextUtils.join(",", messages))).stepThis().dispose();
@@ -17337,7 +17403,7 @@ public class MessagesStorage extends BaseController {
                                     TLRPC.Message oldMessage = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                                     oldMessage.readAttachPath(data, getUserConfig().clientUserId);
                                     if (org.milliygram.utils.EditMessage.INSTANCE.getEditMode()) {
-                                        org.milliygram.utils.EditMessage.INSTANCE.saveEditedMsg(oldMessage, message, dialogId);
+                                        org.milliygram.utils.EditMessage.INSTANCE.saveEditedMsg(getUserConfig().getClientUserId(), oldMessage, message, dialogId);
                                     }
                                     data.reuse();
                                     if (reactionUpdates != null) {

@@ -18,6 +18,7 @@ import org.telegram.messenger.MgLocalFolders;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
@@ -108,6 +109,8 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_ROUND_QUALITY = 206;
     private static final int ID_EDIT_SAVE = 207;
     private static final int ID_DEL_SAVE = 208;
+    private static final int ID_HISTORY_CLEAR = 209;
+    private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
     private static final int ID_CLEANUP = 132;
@@ -268,10 +271,14 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Chatlar ro'yxati tepasidagi hikoyalar qatori ko'rinmaydi. Hikoyalarni profil orqali ko'rish mumkin.")));
                 break;
             case PAGE_MESSAGES:
+                if (mgHistorySize == null) {
+                    mgRefreshHistorySize();
+                }
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Xabarlar tarixi")));
                 items.add(UItem.asCheck(ID_EDIT_SAVE, org.telegram.messenger.MgLang.t("Tahrirlangan xabarlar tarixi")).setChecked(org.milliygram.utils.EditMessage.INSTANCE.getEditMode()));
                 items.add(UItem.asButton(ID_DEL_SAVE, R.drawable.msg_delete, org.telegram.messenger.MgLang.t("O'chirilgan xabarlarni saqlash"), mgDeleteSaveName(org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType())));
-                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi. Hammasi faqat shu telefonda saqlanadi, hech qayerga yuborilmaydi. Sozlamani yoqqandan keyingi xabarlar saqlanadi.")));
+                items.add(UItem.asButton(ID_HISTORY_CLEAR, R.drawable.msg_clear, org.telegram.messenger.MgLang.t("Saqlangan tarixni tozalash"), mgHistorySize == null ? "…" : mgHistorySize));
+                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi; chatning hammasi: chat → ⋮ → \"O'chirilgan xabarlar\". Tarix Telegram keshidan alohida saqlanadi: kesh tozalansa ham yo'qolmaydi. Hammasi faqat shu telefonda, har bir akkauntniki alohida, hech qayerga yuborilmaydi.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Tarjima")));
                 items.add(UItem.asButton(ID_TR_IN, R.drawable.msg_translate, org.telegram.messenger.MgLang.t("Xabarlarni tarjima qilish tili"), MgTranslate.nameOf(TranslateAlert2.getToLanguage())));
                 items.add(UItem.asButton(ID_TR_OUT, R.drawable.msg_language, org.telegram.messenger.MgLang.t("Yozganimni tarjima qilish tili"), MgTranslate.nameOf(MgTranslate.lastOutgoingLang())));
@@ -477,6 +484,20 @@ public class MgSettingsPage extends UniversalFragment {
         }
     }
 
+    /** The saved history's size for this account, read off the UI thread. */
+    private void mgRefreshHistorySize() {
+        final long uid = getUserConfig().getClientUserId();
+        Utilities.globalQueue.postRunnable(() -> {
+            final long size = org.milliygram.utils.HistoryDb.INSTANCE.sizeOf(uid);
+            AndroidUtilities.runOnUIThread(() -> {
+                mgHistorySize = AndroidUtilities.formatFileSize(size);
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(true);
+                }
+            });
+        });
+    }
+
     private static String mgDeleteSaveName(int mode) {
         switch (mode) {
             case org.milliygram.utils.DeletedMsg.SECOND:
@@ -581,6 +602,29 @@ public class MgSettingsPage extends UniversalFragment {
                     }
                 });
                 showDialog(b.create());
+                break;
+            }
+            case ID_HISTORY_CLEAR: {
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                b.setTitle(org.telegram.messenger.MgLang.t("Saqlangan tarixni tozalash"));
+                b.setMessage(org.telegram.messenger.MgLang.t("Shu akkauntning saqlangan o'chirilgan xabarlari va tahrirlar tarixi telefondan o'chiriladi. O'chirilgan xabarlar chatlardan ham olib tashlanadi. Buni qaytarib bo'lmaydi."));
+                b.setNegativeButton(org.telegram.messenger.MgLang.t("Bekor qilish"), null);
+                b.setPositiveButton(org.telegram.messenger.MgLang.t("Tozalash"), (d, w) -> {
+                    mgHistorySize = "…";
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                    org.milliygram.utils.HistoryDb.INSTANCE.clearAccount(currentAccount, () -> {
+                        mgRefreshHistorySize();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_delete, org.telegram.messenger.MgLang.t("Saqlangan tarix tozalandi")).show();
+                    });
+                });
+                AlertDialog dialog = b.create();
+                showDialog(dialog);
+                android.widget.TextView button = (android.widget.TextView) dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+                if (button != null) {
+                    button.setTextColor(Theme.getColor(Theme.key_text_RedBold));
+                }
                 break;
             }
             case ID_TIME_SEC:

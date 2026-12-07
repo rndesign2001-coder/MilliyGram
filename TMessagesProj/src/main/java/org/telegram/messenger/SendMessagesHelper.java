@@ -1787,6 +1787,49 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
     }
 
+    /**
+     * MilliyGram delete-save: set while deleted messages are being re-sent as copies, so a nested bulk forward made from
+     * inside processForwardFromMyName can never divert again.
+     */
+    private boolean mgResendingDeletedCopy;
+
+    /**
+     * MilliyGram delete-save: true when this message only exists because "Keep deleted messages" kept it on this phone:
+     * the server has dropped it, so it can't be forwarded by id and is re-sent as a copy instead.
+     */
+    private static boolean isLocallyKeptDeletedMessage(MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null) {
+            return false;
+        }
+        if (messageObject.deletedBy != null && !messageObject.deletedBy.isEmpty()) {
+            return true;
+        }
+        final String mark = org.milliygram.utils.DeletedMsg.INSTANCE.whoDelete(messageObject.currentAccount, messageObject.getDialogId(), messageObject.messageOwner.id);
+        return mark != null && !mark.isEmpty();
+    }
+
+    /**
+     * MilliyGram delete-save: true only when processForwardFromMyName can really re-send this message as a new one. It
+     * mirrors that method's branches: its fallbacks hand the message back to the bulk forward, which would bounce.
+     */
+    private static boolean canResendAsCopy(MessageObject messageObject) {
+        final TLRPC.Message msg = messageObject.messageOwner;
+        final TLRPC.MessageMedia media = msg.media;
+        final boolean hasRealMedia = media != null
+                && !(media instanceof TLRPC.TL_messageMediaEmpty)
+                && !(media instanceof TLRPC.TL_messageMediaWebPage)
+                && !(media instanceof TLRPC.TL_messageMediaGame)
+                && !(media instanceof TLRPC.TL_messageMediaInvoice);
+        if (hasRealMedia) {
+            return media.photo instanceof TLRPC.TL_photo
+                    || media.document instanceof TLRPC.TL_document
+                    || media instanceof TLRPC.TL_messageMediaVenue
+                    || media instanceof TLRPC.TL_messageMediaGeo
+                    || media.phone_number != null;
+        }
+        return !TextUtils.isEmpty(msg.message);
+    }
+
     public void processForwardFromMyName(MessageObject messageObject, long did, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams) {
         if (messageObject == null) {
             return;
@@ -2246,6 +2289,43 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     ) {
         if (messages == null || messages.isEmpty()) {
             return 0;
+        }
+        // MilliyGram delete-save: a message that survives only in the saved history is already gone from the server, so
+        // forwarding it by id is rejected, and because one request carries the whole selection, a single deleted message
+        // makes every healthy message next to it fail. Those are re-sent as fresh copies and the rest is forwarded as
+        // usual. Only for a plain, immediate forward: processForwardFromMyName takes no notify/scheduleDate, so a scheduled
+        // or silent forward stays on the original path.
+        if (scheduleDate == 0 && notify && !mgResendingDeletedCopy) {
+            ArrayList<MessageObject> goneFromServer = null;
+            ArrayList<MessageObject> stillOnServer = null;
+            for (int a = 0; a < messages.size(); a++) {
+                final MessageObject msgObj = messages.get(a);
+                if (isLocallyKeptDeletedMessage(msgObj) && canResendAsCopy(msgObj)) {
+                    if (goneFromServer == null) {
+                        goneFromServer = new ArrayList<>();
+                        // Never mutate the caller's list: a fresh copy of everything seen so far.
+                        stillOnServer = new ArrayList<>(messages.subList(0, a));
+                    }
+                    goneFromServer.add(msgObj);
+                } else if (stillOnServer != null) {
+                    stillOnServer.add(msgObj);
+                }
+            }
+            if (goneFromServer != null) {
+                mgResendingDeletedCopy = true;
+                try {
+                    for (int a = 0; a < goneFromServer.size(); a++) {
+                        processForwardFromMyName(goneFromServer.get(a), peer, payStars, monoForumPeerId, suggestionParams);
+                    }
+                } finally {
+                    mgResendingDeletedCopy = false;
+                }
+                if (stillOnServer.isEmpty()) {
+                    return 0;
+                }
+                // Recurse rather than reassign: the second pass finds nothing to split and runs normally.
+                return sendMessage(stillOnServer, peer, forwardFromMyName, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams);
+            }
         }
         try {
             // MilliyGram: postni vaqt o'tgach o'chirish (uzatilgan postlar uchun)

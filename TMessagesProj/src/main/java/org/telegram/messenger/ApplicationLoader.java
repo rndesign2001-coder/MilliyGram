@@ -60,6 +60,22 @@ public class ApplicationLoader extends Application {
 
     private static ConnectivityManager connectivityManager;
     private static volatile boolean applicationInited = false;
+    // MilliyGram: opened at the end of postInitApplication(), when LocaleController and the visible accounts' stacks are up.
+    private static final java.util.concurrent.CountDownLatch postInitDone = new java.util.concurrent.CountDownLatch(1);
+
+    /**
+     * MilliyGram: background start-up work that opens accounts' storage or connections (the message history store) waits
+     * here, so it never builds an account before postInitApplication() does. Never call it on the main thread. False
+     * when {@code timeoutMs} passed first (the caller goes on anyway).
+     */
+    public static boolean awaitPostInit(long timeoutMs) {
+        try {
+            return postInitDone.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
     private static volatile  ConnectivityManager.NetworkCallback networkCallback;
     private static long lastNetworkCheckTypeTime;
     private static int lastKnownNetworkType = -1;
@@ -303,6 +319,7 @@ public class ApplicationLoader extends Application {
             org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext);
             org.telegram.ui.Dictation.DictationLid.ensureOnStartup(applicationContext);
         }), 3000);
+        postInitDone.countDown(); // MilliyGram: see awaitPostInit
     }
 
     public ApplicationLoader() {
@@ -396,8 +413,8 @@ public class ApplicationLoader extends Application {
 
         Thread historyWarmup = new Thread(() -> {
             try {
-                org.milliygram.utils.DeletedMsg.INSTANCE.warmUp();
-                org.milliygram.utils.EditMessage.INSTANCE.warmUp();
+                // MilliyGram: opens the message history store and moves the old one into it, once
+                org.milliygram.utils.HistoryDb.INSTANCE.warmUp();
             } catch (Throwable ignore) {
             } finally {
                 AndroidUtilities.runOnUIThread(() ->

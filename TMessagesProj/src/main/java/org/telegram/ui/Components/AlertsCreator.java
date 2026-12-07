@@ -91,7 +91,6 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
-import org.milliygram.utils.DeletedMsg;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.OneUIUtilities;
@@ -1516,6 +1515,7 @@ public class AlertsCreator {
                 accountInstance.getMessagesController().reportSpam(dialog_id, currentUser, currentChat, encryptedChat, currentChat != null && isLocation);
             }
             if (cells == null || cells[1].isChecked()) {
+                org.milliygram.utils.HistoryDb.forgetChat(accountInstance.getCurrentAccount(), dialog_id); // delete-save: the user's own clear/delete takes the chat's kept messages with it
                 if (currentChat != null) {
                     if (ChatObject.isNotInChat(currentChat)) {
                         accountInstance.getMessagesController().deleteDialog(dialog_id, 0);
@@ -8138,7 +8138,6 @@ public class AlertsCreator {
             if (!mgDeleteFile[0]) {
                 org.telegram.messenger.MgMediaDelete.keepFilesOf(mgTargets);
             }
-            DeletedMsg.INSTANCE.setMyDelete(true);
             ArrayList<Integer> ids = null;
             long thisDialogId = dialogId;
             if (isSavedMessages) {

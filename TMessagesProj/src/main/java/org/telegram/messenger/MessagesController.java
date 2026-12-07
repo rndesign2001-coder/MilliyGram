@@ -7389,11 +7389,10 @@ public class MessagesController extends BaseController implements NotificationCe
         deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, false, 0, null, topicId);
     }
 
-    // Milliy delete-save: tracks who deleted the messages (By.Me = current user via delete dialog, By.You = server-pushed).
-    public org.milliygram.utils.By whoDeleted = org.milliygram.utils.By.You;
+    // MilliyGram delete-save: who deleted the messages decides whether delete-save keeps them. It is passed along with
+    // this call, down to storage and on in the messagesDeleted notification (args[7]).
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, int topicId, boolean forAll, int mode, org.milliygram.utils.By whoDeleted) {
-        this.whoDeleted = whoDeleted;
-        deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, false, 0, null, topicId);
+        deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, false, 0, null, topicId, false, 0, whoDeleted);
     }
 
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, int topicId, boolean forAll, int mode, boolean cacheOnly) {
@@ -7404,7 +7403,14 @@ public class MessagesController extends BaseController implements NotificationCe
         deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, cacheOnly, taskId, taskRequest, topicId, false, 0);
     }
 
+    // MilliyGram delete-save: everything that calls deleteMessages is this app deleting something (the user, a send that
+    // moves a message, a self-destruct timer), so By.Me unless told otherwise. Deletions by others never come here:
+    // they arrive as server updates and go to storage and the notification as By.You.
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId) {
+        deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, cacheOnly, taskId, taskRequest, topicId, movedToScheduled, movedToScheduledMessageId, org.milliygram.utils.By.Me);
+    }
+
+    public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId, org.milliygram.utils.By whoDeleted) {
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
@@ -7417,7 +7423,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 int to = Math.min(messages.size(), from + 100);
                 ArrayList<Integer> part = new ArrayList<>(messages.subList(from, to));
                 ArrayList<Long> partRandoms = randoms != null && randoms.size() == messages.size() ? new ArrayList<>(randoms.subList(from, to)) : randoms;
-                deleteMessages(part, partRandoms, null, dialogId, forAll, mode, cacheOnly, 0, null, topicId, movedToScheduled, movedToScheduledMessageId);
+                deleteMessages(part, partRandoms, null, dialogId, forAll, mode, cacheOnly, 0, null, topicId, movedToScheduled, movedToScheduledMessageId, whoDeleted);
             }
             return;
         }
@@ -7464,7 +7470,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 getMessagesStorage().markMessagesAsDeleted(dialogId, storageMessages, true, forAll, 0, topicId, false, whoDeleted);
                 getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, storageMessages, null);
             }
-            getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, messages, channelId, scheduled, false, movedToScheduled, movedToScheduledMessageId);
+            // MilliyGram: args[7] is who deleted them, for ChatActivity's delete-save; args[6] (sent message ids) is not used here.
+            getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, messages, channelId, scheduled, false, movedToScheduled, movedToScheduledMessageId, null, whoDeleted);
         } else {
             if (taskRequest instanceof TLRPC.TL_channels_deleteMessages) {
                 channelId = ((TLRPC.TL_channels_deleteMessages) taskRequest).channel.channel_id;
@@ -8362,6 +8369,26 @@ public class MessagesController extends BaseController implements NotificationCe
                         getMessagesStorage().removePendingTask(newTaskId);
                     }
                     return;
+                }
+                // MilliyGram delete-save: clearing a supergroup for everyone also deletes, on the server, the history of
+                // the basic group it was upgraded from, and those deletions come back to this account like any others: the
+                // user's own clear was kept as "Deleted". They are deleted here first, as the user's own delete, before the
+                // answer arrives (the storage queue runs them in order).
+                TLRPC.ChatFull clearedChatFull = revoke && onlyHistory == 1 ? getChatFull(peer.channel_id) : null;
+                if (clearedChatFull != null && clearedChatFull.migrated_from_chat_id != 0) {
+                    final long migratedDid = -clearedChatFull.migrated_from_chat_id;
+                    final long accountUid = getUserConfig().getClientUserId();
+                    getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                        ArrayList<Integer> migratedMessages = getMessagesStorage().getCachedMessagesInRange(migratedDid, 0, Integer.MAX_VALUE);
+                        migratedMessages.addAll(org.milliygram.utils.HistoryDb.INSTANCE.forgetInDates(accountUid, migratedDid, 0, Integer.MAX_VALUE, migratedMessages));
+                        if (migratedMessages.isEmpty()) {
+                            return;
+                        }
+                        final ArrayList<Integer> storageMessages = new ArrayList<>(migratedMessages);
+                        getMessagesStorage().markMessagesAsDeleted(migratedDid, storageMessages, false, true, 0, 0, false, org.milliygram.utils.By.Me);
+                        getMessagesStorage().updateDialogsWithDeletedMessages(migratedDid, 0, storageMessages, null);
+                        AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, migratedMessages, 0L, false, false, false, 0, null, org.milliygram.utils.By.Me));
+                    });
                 }
                 TLRPC.TL_channels_deleteHistory req = new TLRPC.TL_channels_deleteHistory();
                 req.channel = new TLRPC.TL_inputChannel();
@@ -10268,6 +10295,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             }
+        }
+        // MilliyGram delete-save: kept messages Telegram no longer has (its cache was wiped, or this page came from the
+        // server) join the page in their place, from the saved history. Only the ordinary chat view; Telegram has already
+        // stored the page above, so they are not written back into its cache.
+        if (needProcess && mode == ChatActivity.MODE_DEFAULT && threadMessageId == 0 && !isTopic && mergeDialogId == 0 && !DialogObject.isEncryptedDialog(dialogId)) {
+            org.milliygram.utils.KeptInChat.addTo(currentAccount, dialogId, messagesRes.messages, objects, load_type, count, max_id, offset_date, last_message_id, isEnd, isCache, usersDict, chatsDict);
         }
         getFileLoader().checkMediaExistance(objects);
         if (MessageObject.canCreateStripedThubms()) {
@@ -14358,6 +14391,8 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             getConnectionsManager().cleanup(type == 2);
         }
+        // MilliyGram: the account's kept deleted messages and edit history go with it, like its cache.
+        org.milliygram.utils.HistoryDb.INSTANCE.deleteAccount(getUserConfig().getClientUserId());
         getUserConfig().clearConfig();
         FeedReports.loggedOut(currentAccount);
         SharedPrefsHelper.cleanupAccount(currentAccount);
@@ -21509,10 +21544,16 @@ public class MessagesController extends BaseController implements NotificationCe
                 processNewDifferenceParams(-1, res.pts, -1, res.pts_count);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
                     ArrayList<Integer> dbMessages = getMessagesStorage().getCachedMessagesInRange(dialogId, minDate, maxDate);
-                    getMessagesStorage().markMessagesAsDeleted(dialogId, dbMessages, false, true, 0, 0);
-                    getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, 0, dbMessages, null);
+                    // MilliyGram delete-save: the user deleted these days, so storage and the open chat must see their own
+                    // delete (By.Me), not one by others: without it every message of those days was kept as "Deleted".
+                    // Kept messages of those days that only the saved history still has go too. Storage gets its own
+                    // copy of the list, as in deleteMessages.
+                    dbMessages.addAll(org.milliygram.utils.HistoryDb.INSTANCE.forgetInDates(getUserConfig().getClientUserId(), dialogId, minDate, maxDate, dbMessages));
+                    final ArrayList<Integer> storageMessages = new ArrayList<>(dbMessages);
+                    getMessagesStorage().markMessagesAsDeleted(dialogId, storageMessages, false, true, 0, 0, false, org.milliygram.utils.By.Me);
+                    getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, 0, storageMessages, null);
                     AndroidUtilities.runOnUIThread(() -> {
-                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, dbMessages, channelId, false);
+                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, dbMessages, channelId, false, false, false, 0, null, org.milliygram.utils.By.Me);
                         if (res.offset > 0) {
                             deleteMessagesRange(dialogId, channelId, minDate, maxDate, forAll, callback);
                         } else {

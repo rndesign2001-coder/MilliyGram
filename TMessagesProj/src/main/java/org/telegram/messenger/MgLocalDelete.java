@@ -63,14 +63,8 @@ public class MgLocalDelete {
             return;
         }
         add(account, dialogId, ids);
-        MessagesController mc = MessagesController.getInstance(account);
-        org.milliygram.utils.By prev = mc.whoDeleted;
-        mc.whoDeleted = org.milliygram.utils.By.Me;
-        try {
-            mc.deleteMessages(new ArrayList<>(ids), null, null, dialogId, 0, false, 0, true);
-        } finally {
-            mc.whoDeleted = prev;
-        }
+        // deleteMessages counts every delete made by this app as the user's own (By.Me)
+        MessagesController.getInstance(account).deleteMessages(new ArrayList<>(ids), null, null, dialogId, 0, false, 0, true);
     }
 
     /** Serverdan kelgan ro'yxatdan o'zidan o'chirilganlarni olib tashlaydi */
