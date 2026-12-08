@@ -263,12 +263,10 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
-            "Xabarlar tarixi yangilandi: o'chirilgan va tahrirlangan xabarlar alohida bazada, har bir akkauntniki alohida saqlanadi — kesh tozalansa ham yo'qolmaydi",
-            "O'chirilgan xabarlar chatni qayta ochganda ham joyida turadi, kim o'chirgani aniqroq ko'rsatiladi",
-            "Chat → ⋮ → \"O'chirilgan xabarlar\": chatdagi barcha o'chirilgan xabarlar ro'yxati",
-            "Ovoz bilan yozish endi Telegramning o'z tizimida: nutq telefonning o'zida matnga aylanadi, o'zbek tili bilan",
-            "Qotishlarni aniqlash: ekran qotsa, sababi jurnalga yoziladi (Sozlamalar → MilliyGram → Asosiy)",
-            "Sozlamalarda saqlangan tarix hajmi va uni tozalash",
+            "Guruh va kanallarda o'chirilgan xabarlar ham saqlanadi — uzoq kirmagan guruhingizda o'chirilganlari ham",
+            "Sozlamalar → MilliyGram → Xabarlar va tarjima → \"Barcha o'chirilgan xabarlar\": hamma chatlar bo'yicha ro'yxat",
+            "\"Guruh va kanallarda ham saqlash\" — alohida yoqib-o'chirish tugmasi",
+            "Chat menyusida o'chirilgan xabarlar soni ko'rinadi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */
