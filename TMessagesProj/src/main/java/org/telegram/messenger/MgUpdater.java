@@ -263,6 +263,8 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "MilliyGram sozlamalarida \"Umumiy sozlamalar\": barcha sozlamalar bitta ro'yxatda, eng ko'p ishlatiladiganlari tepada",
+            "Sozlamalar bo'limlari birinchi bosishdayoq ochiladi",
             "Guruh va kanallarda o'chirilgan xabarlar ham saqlanadi — uzoq kirmagan guruhingizda o'chirilganlari ham",
             "Sozlamalar → MilliyGram → Xabarlar va tarjima → \"Barcha o'chirilgan xabarlar\": hamma chatlar bo'yicha ro'yxat",
             "\"Guruh va kanallarda ham saqlash\" — alohida yoqib-o'chirish tugmasi",

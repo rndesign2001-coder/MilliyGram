@@ -2000,3 +2000,7 @@ Guruh va kanallarda o'chirilgan xabarlar ham saqlanadi — uzoq kirmagan guruhin
 Sozlamalar → MilliyGram → Xabarlar va tarjima → \"Barcha o'chirilgan xabarlar\": hamma chatlar bo'yicha ro'yxat	Настройки → MilliyGram → Сообщения и перевод → «Все удалённые сообщения»: список по всем чатам	Settings → MilliyGram → Messages and translation → "All deleted messages": a list across all chats
 \"Guruh va kanallarda ham saqlash\" — alohida yoqib-o'chirish tugmasi	«Сохранять и в группах и каналах» — отдельный переключатель	"Keep in groups and channels too" — a separate switch
 Chat menyusida o'chirilgan xabarlar soni ko'rinadi	В меню чата видно число удалённых сообщений	The chat menu shows how many deleted messages are kept
+Umumiy sozlamalar	Общие настройки	All settings
+Barcha sozlamalar bitta ro'yxatda	Все настройки в одном списке	Every setting in one list
+MilliyGram sozlamalarida \"Umumiy sozlamalar\": barcha sozlamalar bitta ro'yxatda, eng ko'p ishlatiladiganlari tepada	В настройках MilliyGram — «Общие настройки»: все настройки одним списком, самые нужные сверху	MilliyGram settings now have "All settings": every setting in one list, the most used ones on top
+Sozlamalar bo'limlari birinchi bosishdayoq ochiladi	Разделы настроек открываются с первого нажатия	Settings sections open on the first tap

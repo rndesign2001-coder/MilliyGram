@@ -79,6 +79,7 @@ public class MilliyGramSettingsActivity extends UniversalFragment {
     private static final int CARD_SYSTEM = 606;
     private static final int CARD_HELP = 607;
     private static final int CARD_SEARCH = 608;
+    private static final int CARD_ALL = 609;
 
     private org.telegram.ui.ActionBar.ActionBarMenuItem mgSearchItem;
     private final ArrayList<CharSequence> mgResultTexts = new ArrayList<>();
@@ -152,6 +153,11 @@ public class MilliyGramSettingsActivity extends UniversalFragment {
         tiles.add(new MgSettingsUi.Tile(R.drawable.msg_theme, 0xFFEC4899, t("Mavzu"), MgThemesActivity.currentName(), false,
                 () -> presentFragment(new MgThemesActivity())));
         items.add(UItem.asCustomShadow(CARD_TILES, mgCard(CARD_TILES, cardKey + '|' + simple + '|' + ghost + '|' + MgThemesActivity.currentName(), () -> MgSettingsUi.tiles(ctx, rp, tiles))));
+
+        // Every setting in one list, the most wanted first (the quickest way to any switch)
+        ArrayList<MgSettingsUi.Row> all = new ArrayList<>();
+        all.add(new MgSettingsUi.Row(R.drawable.msg_list, 0xFF2563EB, t("Umumiy sozlamalar"), t("Barcha sozlamalar bitta ro'yxatda"), null, page(MgSettingsPage.PAGE_ALL)));
+        items.add(UItem.asCustomShadow(CARD_ALL, mgCard(CARD_ALL, cardKey, () -> MgSettingsUi.section(ctx, rp, null, all))));
 
         ArrayList<MgSettingsUi.Row> chats = new ArrayList<>();
         chats.add(new MgSettingsUi.Row(R.drawable.msg_folders, 0xFF3B82F6, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_CHATLIST), t("Jildlar, toifalar, arxiv va tablar"), null, page(MgSettingsPage.PAGE_CHATLIST)));

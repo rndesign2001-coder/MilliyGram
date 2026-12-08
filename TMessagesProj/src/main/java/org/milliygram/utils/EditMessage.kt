@@ -21,7 +21,7 @@ object EditMessage {
     private var editor = sharedPreferences.edit()
 
     init {
-        editMode = sharedPreferences.getBoolean("edit", true)
+        editMode = sharedPreferences.getBoolean("edit", false)
     }
 
     fun changeEditMode(mode: Boolean) {

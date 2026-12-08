@@ -50,6 +50,12 @@ public class MgSettingsPage extends UniversalFragment {
     public static final int PAGE_BACKUP = 10;
     public static final int PAGE_AUTOMATION = 11;
     public static final int PAGE_PRAYER = 12;
+    /** "Umumiy sozlamalar": every page above in one list, the most wanted ones first. */
+    public static final int PAGE_ALL = 13;
+    private static final int[] ALL_ORDER = {
+            PAGE_MESSAGES, PAGE_PRIVACY, PAGE_STORIES, PAGE_CHATLIST, PAGE_AUTOMATION, PAGE_NOTIFY,
+            PAGE_DATA, PAGE_GENERAL, PAGE_THEMES, PAGE_PROFILE, PAGE_PRAYER, PAGE_BACKUP,
+    };
 
     // Element identifikatorlari
     private static final int ID_SIMPLE_MODE = 1;
@@ -232,6 +238,7 @@ public class MgSettingsPage extends UniversalFragment {
             case PAGE_BACKUP: return org.telegram.messenger.MgLang.t("Sozlamalarni saqlash");
             case PAGE_AUTOMATION: return org.telegram.messenger.MgLang.t("Avtomatlashtirish");
             case PAGE_PRAYER: return org.telegram.messenger.MgLang.t("Namoz vaqti va ob-havo");
+            case PAGE_ALL: return org.telegram.messenger.MgLang.t("Umumiy sozlamalar");
         }
         return "MilliyGram";
     }
@@ -243,6 +250,18 @@ public class MgSettingsPage extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (page == PAGE_ALL) {
+            // Every setting in one scrolling list (the ids are unique across the pages, so one click handler serves all)
+            for (int i = 0; i < ALL_ORDER.length; i++) {
+                items.add(UItem.asLargeHeader(pageTitle(ALL_ORDER[i])));
+                fillPage(ALL_ORDER[i], items, adapter);
+            }
+            return;
+        }
+        fillPage(page, items, adapter);
+    }
+
+    private void fillPage(int page, ArrayList<UItem> items, UniversalAdapter adapter) {
         switch (page) {
             case PAGE_GENERAL:
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Qulaylik")));
