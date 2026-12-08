@@ -12375,6 +12375,46 @@ public class MessagesStorage extends BaseController {
         });
     }
 
+    /**
+     * MilliyGram delete-save: Telegram is about to drop its whole cache of a group or channel (a long gap in its updates),
+     * so a message deleted meanwhile will never arrive as a deletion. Its newest messages are put aside to be checked
+     * against the server's pages when the chat loads again (HistoryDb.verify): the missing ones were deleted.
+     */
+    private void mgSnapshotBeforeWipe(long did) {
+        if (DeletedMsg.INSTANCE.getCheckType() == DeletedMsg.SIMPLE || !DeletedMsg.keepIn(did)) {
+            return;
+        }
+        SQLiteCursor cursor = null;
+        try {
+            ArrayList<android.util.Pair<Integer, byte[]>> rows = new ArrayList<>();
+            int now = getConnectionsManager().getCurrentTime();
+            cursor = database.queryFinalized(String.format(Locale.US, "SELECT mid, data FROM messages_v2 WHERE uid = %d AND send_state = 0 AND mid > 0 ORDER BY mid DESC LIMIT 3000", did));
+            while (cursor.next()) {
+                int mid = cursor.intValue(0);
+                byte[] data = cursor.byteArrayValue(1);
+                if (data == null || MessageObject.isEphemeralMessageId(mid) || HistoryDb.keptKind(data, now) != HistoryDb.KIND_KEEP) {
+                    continue;
+                }
+                rows.add(new android.util.Pair<>(mid, data));
+            }
+            cursor.dispose();
+            cursor = null;
+            if (!rows.isEmpty()) {
+                ArrayList<kotlin.Pair<Integer, byte[]>> list = new ArrayList<>(rows.size());
+                for (android.util.Pair<Integer, byte[]> r : rows) {
+                    list.add(new kotlin.Pair<>(r.first, r.second));
+                }
+                HistoryDb.INSTANCE.snapshot(getUserConfig().getClientUserId(), did, list);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
+    }
+
     public void overwriteChannel(long channelId, TLRPC.TL_updates_channelDifferenceTooLong difference, int newDialogType, Runnable onDone) {
         storageQueue.postRunnable(() -> {
             SQLiteCursor cursor = null;
@@ -12394,6 +12434,7 @@ public class MessagesStorage extends BaseController {
                 cursor.dispose();
                 cursor = null;
 
+                mgSnapshotBeforeWipe(did);
                 database.executeFast("DELETE FROM chat_pinned_count WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("DELETE FROM chat_pinned_v2 WHERE uid = " + did).stepThis().dispose();
                 database.executeFast("DELETE FROM messages_v2 WHERE uid = " + did).stepThis().dispose();
@@ -15547,6 +15588,10 @@ public class MessagesStorage extends BaseController {
                         // the user clears the chat: the server deleting that message later is the user's own clear,
                         // not a deletion to keep. Left out here, it is hard-deleted below as usual.
                         if (kind == HistoryDb.KIND_CLEARED) {
+                            continue;
+                        }
+                        // Groups and channels only when their switch is on: otherwise hard-deleted below as usual.
+                        if (By.Me != whoDeleted && !DeletedMsg.keepIn(cursor.longValue(0))) {
                             continue;
                         }
                         HistoryDb.Kept kept = new HistoryDb.Kept(cursor.longValue(0), cursor.intValue(1), who, data);

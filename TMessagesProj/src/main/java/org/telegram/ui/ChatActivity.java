@@ -21114,7 +21114,8 @@ public class ChatActivity extends BaseFragment implements
         }
         if (currentEncryptedChat == null && org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType() != org.milliygram.utils.DeletedMsg.SIMPLE) {
             // MilliyGram delete-save: this chat's kept deleted messages, also those that no longer show in the chat
-            info.add(R.drawable.menu_views_recent, org.telegram.messenger.MgLang.t("O'chirilgan xabarlar"), () -> {
+            final int mgKeptCount = org.milliygram.utils.HistoryDb.markedCount(getUserConfig().getClientUserId(), dialog_id);
+            info.add(R.drawable.menu_views_recent, org.telegram.messenger.MgLang.t("O'chirilgan xabarlar") + (mgKeptCount > 0 ? " · " + mgKeptCount : ""), () -> {
                 presentFragment(new org.milliygram.ui.message_history.DeletedMessagesScreen(dialog_id));
                 org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.DELETED_MESSAGES, false);
             });
@@ -24177,8 +24178,9 @@ public class ChatActivity extends BaseFragment implements
             // MilliyGram delete-save: keep deleted messages visible (and tag who deleted them) based on the chosen mode. Who
             // deleted them comes with the notification (args[7], set by MessagesController.deleteMessages): this app
             // deleting something is By.Me, anything without it is a server update, a deletion by others.
-            int mgDeletedType = DeletedMsg.INSTANCE.getCheckType();
             By mgBy = args.length > 7 && args[7] instanceof By ? (By) args[7] : By.You;
+            // Groups and channels follow their own switch: off = others' deletions go away as in Telegram.
+            int mgDeletedType = mgBy != By.Me && !DeletedMsg.keepIn(dialog_id) ? DeletedMsg.SIMPLE : DeletedMsg.INSTANCE.getCheckType();
             // Never kept: scheduled messages, quick replies and welcome messages (a scheduled one going out is deleted
             // here, it must leave the list, not stay tagged "Deleted"), and ephemeral bot messages.
             boolean mgNeverKeep = chatMode == MODE_SCHEDULED || chatMode == MODE_QUICK_REPLIES || chatMode == MODE_WELCOME_MESSAGES;

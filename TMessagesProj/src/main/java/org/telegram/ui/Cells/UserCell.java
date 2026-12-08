@@ -903,7 +903,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 } else {
                     status = getString(R.string.FilterNonContact);
                 }
-                setData(user, null, status, 0, divider);
+                setData(user, null, item.subtext != null ? item.subtext : status, 0, divider); // MilliyGram: own subtitle
             }
         } else {
             TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-id);
@@ -928,7 +928,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                         status = getString(R.string.MegaPublic);
                     }
                 }
-                setData(chat, null, status, 0, divider);
+                setData(chat, null, item.subtext != null ? item.subtext : status, 0, divider); // MilliyGram: own subtitle
             }
         }
     }

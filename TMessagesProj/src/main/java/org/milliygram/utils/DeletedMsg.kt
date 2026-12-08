@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.DialogObject
+import org.telegram.messenger.MgConfig
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.UserConfig
 
@@ -18,6 +20,14 @@ object DeletedMsg {
     const val SECOND = 1
     const val FIRST = 2//----
     const val ALL = 3
+
+    /** Settings switch: keep deleted messages of groups and channels too (private chats always, when delete-save is on). */
+    const val KEY_GROUPS = "mg_del_groups"
+
+    /** Whether delete-save applies to [dialogId]: private chats and secret chats always, groups and channels by the switch. */
+    @JvmStatic
+    fun keepIn(dialogId: Long): Boolean =
+        dialogId > 0 || DialogObject.isEncryptedDialog(dialogId) || MgConfig.getBool(KEY_GROUPS, true)
 
     private val sharedPreferences =
         ApplicationLoader.applicationContext.getSharedPreferences("db", Context.MODE_PRIVATE)

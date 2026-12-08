@@ -1,7 +1,9 @@
 package org.milliygram.utils
 
 import androidx.collection.LongSparseArray
+import org.telegram.messenger.ChatObject
 import org.telegram.messenger.FileLog
+import org.telegram.messenger.MessagesController
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.SerializedData
@@ -32,7 +34,7 @@ object KeptInChat {
         count: Int, maxId: Int, offsetDate: Int, lastMessageId: Int, isEnd: Boolean, isCache: Boolean,
         users: LongSparseArray<TLRPC.User>, chats: LongSparseArray<TLRPC.Chat>
     ) {
-        if (DeletedMsg.getCheckType() == DeletedMsg.SIMPLE) return
+        if (DeletedMsg.getCheckType() == DeletedMsg.SIMPLE || !DeletedMsg.keepIn(dialogId)) return
         val uid = UserConfig.getInstance(account).getClientUserId()
         if (uid == 0L) return
 
@@ -66,6 +68,14 @@ object KeptInChat {
         if (newestPage) high = Int.MAX_VALUE.toLong()
         // The very beginning of the chat, as the server says: also what was deleted before its first message.
         if (loadType == 0 && maxId > 0 && !isCache && reachedEnd) low = 0
+
+        // A page from the server settles the messages saved when Telegram dropped this chat's cache (see
+        // HistoryDb.snapshot): the ones in its range that the server no longer has were deleted meanwhile.
+        if (!isCache) {
+            val chat = if (dialogId < 0) MessagesController.getInstance(account).getChat(-dialogId) else null
+            val who = if (chat != null && ChatObject.isChannelAndNotMegaGroup(chat)) HistoryDb.WHO_CHANNEL else HistoryDb.WHO_YOU
+            HistoryDb.verify(uid, dialogId, present, low, high, who)
+        }
 
         val kept = HistoryDb.deletedBetween(uid, dialogId, low, high, LIMIT)
         for (stored in kept) {

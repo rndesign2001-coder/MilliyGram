@@ -117,6 +117,8 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_REVIEW_RATE = 214;
     private static final int ID_SUPPORT = 215;
     private static final int ID_DEL_TINT = 216;
+    private static final int ID_DEL_GROUPS = 217;
+    private static final int ID_DEL_ALL = 218;
     private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
@@ -291,9 +293,11 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Xabarlar tarixi")));
                 items.add(UItem.asCheck(ID_EDIT_SAVE, org.telegram.messenger.MgLang.t("Tahrirlangan xabarlar tarixi")).setChecked(org.milliygram.utils.EditMessage.INSTANCE.getEditMode()));
                 items.add(UItem.asButton(ID_DEL_SAVE, R.drawable.msg_delete, org.telegram.messenger.MgLang.t("O'chirilgan xabarlarni saqlash"), mgDeleteSaveName(org.milliygram.utils.DeletedMsg.INSTANCE.getCheckType())));
+                items.add(UItem.asCheck(ID_DEL_GROUPS, org.telegram.messenger.MgLang.t("Guruh va kanallarda ham saqlash")).setChecked(MgConfig.getBool(org.milliygram.utils.DeletedMsg.KEY_GROUPS, true)));
+                items.add(UItem.asButton(ID_DEL_ALL, R.drawable.msg_viewreplies, org.telegram.messenger.MgLang.t("Barcha o'chirilgan xabarlar")));
                 items.add(UItem.asCheck(ID_DEL_TINT, org.telegram.messenger.MgLang.t("O'chirilgan xabarni rang bilan ajratish")).setChecked(MgConfig.getBool("mg_deleted_tint", true)));
                 items.add(UItem.asButton(ID_HISTORY_CLEAR, R.drawable.msg_clear, org.telegram.messenger.MgLang.t("Saqlangan tarixni tozalash"), mgHistorySize == null ? "…" : mgHistorySize));
-                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi; chatning hammasi: chat → ⋮ → \"O'chirilgan xabarlar\". Tarix Telegram keshidan alohida saqlanadi: kesh tozalansa ham yo'qolmaydi. Hammasi faqat shu telefonda, har bir akkauntniki alohida, hech qayerga yuborilmaydi.")));
+                items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Tahrirlangan xabarning avvalgi matnlari saqlanadi: xabarni uzoq bosing → \"Tahrirlar tarixi\". O'chirilgan xabarlar chatda qoladi va kim o'chirgani yoziladi — guruh va kanallarda ham, uzoq kirmagan guruhingizda o'chirilganlari ham. Bitta chatniki: chat → ⋮ → \"O'chirilgan xabarlar\"; hamma chatlarniki: \"Barcha o'chirilgan xabarlar\". Tarix Telegram keshidan alohida saqlanadi: kesh tozalansa ham yo'qolmaydi. Hammasi faqat shu telefonda, har bir akkauntniki alohida, hech qayerga yuborilmaydi.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Ovoz bilan yozish")));
                 items.add(UItem.asButton(ID_VOICE_TYPING, R.drawable.msg2_speech, org.telegram.messenger.MgLang.t("Telegram ovozni tanish tizimi")));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Chat → ⋮ → MilliyGram vositalari → \"Ovoz bilan yozish\" endi Telegramning o'z tizimini ishga tushiradi: nutq telefonning o'zida matnga aylanadi, o'zbek tili ham bor. Bu yerda tillarni, modellarni va jonli matnni sozlaysiz. Telegram tizimi ishlamaydigan telefonda avvalgi (Google) usul ishlatiladi.")));
@@ -1214,6 +1218,12 @@ public class MgSettingsPage extends UniversalFragment {
                 org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://t.me/MilliyGramHelp");
                 break;
             }
+            case ID_DEL_GROUPS:
+                toggle(view, org.milliygram.utils.DeletedMsg.KEY_GROUPS, true);
+                break;
+            case ID_DEL_ALL:
+                presentFragment(new MgDeletedChatsActivity());
+                break;
             case ID_DEL_TINT:
                 toggle(view, "mg_deleted_tint", true);
                 break;

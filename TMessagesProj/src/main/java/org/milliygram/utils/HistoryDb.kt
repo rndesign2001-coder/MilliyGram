@@ -38,7 +38,7 @@ object HistoryDb {
     const val WHO_CHANNEL = 2
 
     private const val NAME = "milliygram_history.db"
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     /** How long the one-time migration waits for an account's storage queue or a server answer. */
     private const val WAIT_SECONDS = 60L
@@ -78,9 +78,25 @@ object HistoryDb {
                     "PRIMARY KEY(dialog_id, msg_id))"
             )
             db.execSQL("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
+            createUnverified(db)
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion < 2) createUnverified(db)
+        }
+
+        /**
+         * Messages of a group or channel whose cache Telegram threw away (a long gap in its updates: "difference too
+         * long"), so a deletion made meanwhile never arrives. Each is checked against the server's pages as the chat
+         * loads again: present there = still alive, missing = deleted, kept like any other deleted message.
+         */
+        private fun createUnverified(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS unverified(account_uid INTEGER NOT NULL, dialog_id INTEGER NOT NULL, " +
+                    "msg_id INTEGER NOT NULL, saved_at INTEGER NOT NULL, data BLOB, " +
+                    "PRIMARY KEY(account_uid, dialog_id, msg_id))"
+            )
+        }
     }
 
     private val helper by lazy { Helper(ApplicationLoader.applicationContext) }
@@ -123,6 +139,10 @@ object HistoryDb {
         io.execute { load(key) }
         return -1
     }
+
+    /** How many messages of [dialogId] the account [uid] keeps as deleted, from the loaded marks (UI thread); -1 = not loaded. */
+    @JvmStatic
+    fun markedCount(uid: Long, dialogId: Long): Int = synchronized(marks) { marks[Key(uid, dialogId)]?.size ?: -1 }
 
     /** Of [msgIds], those kept as deleted in the account [uid], from the loaded marks only (UI thread). */
     fun keptInCache(uid: Long, dialogId: Long, msgIds: List<Int>): ArrayList<Int> {
@@ -226,6 +246,112 @@ object HistoryDb {
                 arrayOf(uid.toString(), dialogId.toString(), low.toString(), high.toString())
             ).use { c ->
                 while (c.moveToNext()) out.add(Stored(c.getInt(0), c.getInt(1), c.getBlob(2)))
+            }
+        } catch (e: Exception) {
+            FileLog.e(e)
+        }
+        return out
+    }
+
+    /** Unchecked copies older than this are dropped: the chat was not opened again in time to check them. */
+    private const val UNVERIFIED_DAYS = 30L
+
+    /**
+     * Telegram is about to drop its whole cache of the group or channel [dialogId] (account [uid]): its messages
+     * ([rows]: id → stored bytes) wait here to be checked against the server's pages. Storage-queue thread.
+     */
+    fun snapshot(uid: Long, dialogId: Long, rows: List<Pair<Int, ByteArray>>) {
+        if (uid == 0L || rows.isEmpty()) return
+        val now = System.currentTimeMillis()
+        try {
+            val d = db
+            d.beginTransaction()
+            try {
+                val st = d.compileStatement(
+                    "INSERT OR REPLACE INTO unverified(account_uid, dialog_id, msg_id, saved_at, data) VALUES(?, ?, ?, ?, ?)"
+                )
+                for ((msgId, data) in rows) {
+                    st.clearBindings()
+                    st.bindLong(1, uid)
+                    st.bindLong(2, dialogId)
+                    st.bindLong(3, msgId.toLong())
+                    st.bindLong(4, now)
+                    st.bindBlob(5, data)
+                    st.executeInsert()
+                }
+                st.close()
+                d.execSQL(
+                    "DELETE FROM unverified WHERE saved_at < ?",
+                    arrayOf<Any>(now - UNVERIFIED_DAYS * 24 * 60 * 60 * 1000)
+                )
+                d.setTransactionSuccessful()
+            } finally {
+                d.endTransaction()
+            }
+        } catch (e: Exception) {
+            FileLog.e(e)
+        }
+    }
+
+    /**
+     * A page of [dialogId] just came from the server holding the messages [present], covering ids strictly between
+     * [low] and [high]: every unchecked copy in that range is settled — kept as deleted (by [who]) when the server no
+     * longer has it, forgotten when it does. Returns how many were kept. Background thread.
+     */
+    fun verify(uid: Long, dialogId: Long, present: Set<Int>, low: Long, high: Long, who: Int): Int {
+        if (uid == 0L) return 0
+        val missing = ArrayList<Kept>()
+        val seen = ArrayList<Int>()
+        try {
+            db.rawQuery(
+                "SELECT msg_id, data FROM unverified WHERE account_uid = ? AND dialog_id = ? AND msg_id > ? AND msg_id < ?",
+                arrayOf(uid.toString(), dialogId.toString(), low.toString(), high.toString())
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getInt(0)
+                    seen.add(id)
+                    if (id !in present) missing.add(Kept(dialogId, id, who, if (c.isNull(1)) null else c.getBlob(1)))
+                }
+            }
+            if (seen.isEmpty()) return 0
+            if (missing.isNotEmpty()) {
+                // Kept unless already kept: an earlier mark (who deleted it) stays as it was.
+                insertKept(uid, missing, replace = false)
+                io.execute {
+                    synchronized(marks) {
+                        val m = marks[Key(uid, dialogId)]
+                        if (m != null) for (r in missing) if (!m.containsKey(r.msgId)) m[r.msgId] = r.who
+                    }
+                }
+            }
+            for (chunk in seen.chunked(500)) {
+                db.execSQL(
+                    "DELETE FROM unverified WHERE account_uid = ? AND dialog_id = ? AND msg_id IN (" +
+                        chunk.joinToString(",") + ")",
+                    arrayOf<Any>(uid, dialogId)
+                )
+            }
+        } catch (e: Exception) {
+            FileLog.e(e)
+        }
+        return missing.size
+    }
+
+    /** A chat with kept deleted messages: how many, and when the newest of them was kept (ms). */
+    class ChatCount(val dialogId: Long, val count: Int, val lastAt: Long)
+
+    /** Every chat of the account [uid] with kept deleted messages, most recent first. Off the UI thread. */
+    @JvmStatic
+    fun chatsWithDeleted(uid: Long): ArrayList<ChatCount> {
+        val out = ArrayList<ChatCount>()
+        if (uid == 0L) return out
+        try {
+            db.rawQuery(
+                "SELECT dialog_id, COUNT(*), MAX(deleted_at) FROM deleted_messages WHERE account_uid = ? " +
+                    "GROUP BY dialog_id ORDER BY MAX(deleted_at) DESC",
+                arrayOf(uid.toString())
+            ).use { c ->
+                while (c.moveToNext()) out.add(ChatCount(c.getLong(0), c.getInt(1), c.getLong(2)))
             }
         } catch (e: Exception) {
             FileLog.e(e)
@@ -378,6 +504,7 @@ object HistoryDb {
                 val args = arrayOf<Any>(uid, dialogId)
                 db.execSQL("DELETE FROM deleted_messages WHERE account_uid = ? AND dialog_id = ?", args)
                 db.execSQL("DELETE FROM edit_history WHERE account_uid = ? AND dialog_id = ?", args)
+                db.execSQL("DELETE FROM unverified WHERE account_uid = ? AND dialog_id = ?", args)
             } catch (e: Exception) {
                 FileLog.e(e)
             }
@@ -494,6 +621,7 @@ object HistoryDb {
                 val args = arrayOf<Any>(uid)
                 db.execSQL("DELETE FROM deleted_messages WHERE account_uid = ?", args)
                 db.execSQL("DELETE FROM edit_history WHERE account_uid = ?", args)
+                db.execSQL("DELETE FROM unverified WHERE account_uid = ?", args)
             } catch (e: Exception) {
                 FileLog.e(e)
             }
@@ -560,6 +688,7 @@ object HistoryDb {
                         val args = arrayOf<Any>(uid)
                         db.execSQL("DELETE FROM deleted_messages WHERE account_uid = ?", args)
                         db.execSQL("DELETE FROM edit_history WHERE account_uid = ?", args)
+                        db.execSQL("DELETE FROM unverified WHERE account_uid = ?", args)
                         // Old edits the migration could give to no account: never shown, so nobody's to keep.
                         db.execSQL("DELETE FROM edit_history WHERE account_uid = 0")
                         // An old mark still waiting for the server must not come back to this account afterwards.
