@@ -1,0 +1,122 @@
+run=42 sha=96936b183965cfa21386fab564687e61e92ede50 status=success
+---
+> Task :media:lib-session:packageReleaseResources
+> Task :media:lib-session:processReleaseNavigationResources
+> Task :media:lib-session:parseReleaseLocalResources
+> Task :media:lib-exoplayer:parseReleaseLocalResources
+> Task :media:lib-exoplayer:generateReleaseRFile
+> Task :TMessagesProj:packageReleaseResources
+> Task :TMessagesProj:processReleaseNavigationResources
+> Task :media:lib-container:javaPreCompileRelease
+> Task :media:lib-session:generateReleaseRFile
+> Task :TMessagesProj_App:processAfatReleaseNavigationResources
+> Task :TMessagesProj:generateReleaseBuildConfig
+> Task :TMessagesProj:generateReleaseLocalizationUtilsJava
+> Task :TMessagesProj:javaPreCompileRelease
+> Task :media:lib-database:javaPreCompileRelease
+> Task :TMessagesProj_App:parseAfatReleaseLocalResources
+> Task :media:lib-datasource:javaPreCompileRelease
+> Task :TMessagesProj_App:generateAfatReleaseRFile
+> Task :media:lib-decoder:javaPreCompileRelease
+> Task :media:lib-extractor:javaPreCompileRelease
+> Task :media:lib-exoplayer-dash:javaPreCompileRelease
+> Task :media:lib-exoplayer:javaPreCompileRelease
+> Task :media:lib-session:javaPreCompileRelease
+> Task :media:lib-decoder-ffmpeg:javaPreCompileRelease
+> Task :media:lib-exoplayer-hls:javaPreCompileRelease
+> Task :TMessagesProj:parseReleaseLocalResources
+> Task :TMessagesProj:dataBindingGenBaseClassesRelease
+> Task :TMessagesProj:generateReleaseRFile
+
+> Task :media:lib-common:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-common:bundleLibCompileToJarRelease
+> Task :media:lib-decoder:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-database:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-container:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-database:compileReleaseJavaWithJavac
+> Task :media:lib-database:bundleLibCompileToJarRelease
+> Task :media:lib-decoder:compileReleaseJavaWithJavac
+> Task :media:lib-datasource:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-decoder:bundleLibCompileToJarRelease
+> Task :media:lib-container:compileReleaseJavaWithJavac
+> Task :media:lib-container:bundleLibCompileToJarRelease
+> Task :media:lib-extractor:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-datasource:compileReleaseJavaWithJavac
+> Task :media:lib-datasource:bundleLibCompileToJarRelease
+> Task :media:lib-session:compileReleaseKotlin NO-SOURCE
+
+> Task :media:lib-extractor:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-extractor:bundleLibCompileToJarRelease
+> Task :media:lib-exoplayer:compileReleaseKotlin NO-SOURCE
+
+> Task :media:lib-session:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-session:bundleLibCompileToJarRelease
+
+> Task :media:lib-exoplayer:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-exoplayer:bundleLibCompileToJarRelease
+> Task :media:lib-exoplayer-dash:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-decoder-ffmpeg:compileReleaseKotlin NO-SOURCE
+> Task :media:lib-exoplayer-hls:compileReleaseKotlin NO-SOURCE
+
+> Task :media:lib-decoder-ffmpeg:compileReleaseJavaWithJavac
+Note: /home/runner/work/MilliyGram/MilliyGram/TMessagesProj_Modules/media/libraries/decoder_ffmpeg/src/main/java/androidx/media3/decoder/ffmpeg/ExperimentalFfmpegVideoDecoder.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-decoder-ffmpeg:bundleLibCompileToJarRelease
+
+> Task :media:lib-exoplayer-dash:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-exoplayer-dash:bundleLibCompileToJarRelease
+
+> Task :media:lib-exoplayer-hls:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :media:lib-exoplayer-hls:bundleLibCompileToJarRelease
+
+> Task :TMessagesProj:compileReleaseKotlin
+w: file:///home/runner/work/MilliyGram/MilliyGram/TMessagesProj/src/main/java/org/milliygram/ui/chat_finder/ChatFinder.kt:94:13 'fun setBackgroundDrawable(p0: Drawable!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MilliyGram/MilliyGram/TMessagesProj/src/main/java/org/milliygram/ui/confirmToSendMessages/ConfirmDialog.kt:20:30 'static fun getString(key: String!, res: Int): String!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MilliyGram/MilliyGram/TMessagesProj/src/main/java/org/milliygram/ui/confirmToSendMessages/ConfirmDialog.kt:25:30 'static fun getString(key: String!, res: Int): String!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MilliyGram/MilliyGram/TMessagesProj/src/main/java/org/milliygram/ui/onboarding/MilliyTour.kt:88:41 'static field statusBarHeight: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MilliyGram/MilliyGram/TMessagesProj/src/main/java/org/milliygram/utils/LanguageCode.kt:1872:52 'static fun getString(key: String!, res: Int): String!' is deprecated. Deprecated in Java.
+
+> Task :TMessagesProj:compileReleaseJavaWithJavac
+/home/runner/work/MilliyGram/MilliyGram/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/INavigationLayout.java:316: warning: [dep-ann] deprecated item is not annotated with @Deprecated
+        default boolean needPresentFragment(BaseFragment fragment, boolean removeLast, boolean forceWithoutAnimation, INavigationLayout layout) {
+                        ^
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+1 warning
+
+> Task :TMessagesProj:bundleLibCompileToJarRelease
+> Task :TMessagesProj_App:compileAfatReleaseKotlin NO-SOURCE
+> Task :TMessagesProj_App:compileAfatReleaseJavaWithJavac
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1796734679478.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/MilliyGram/MilliyGram/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 4m 19s
+158 actionable tasks: 158 executed
