@@ -88,7 +88,7 @@ object DeletedMsg {
     }
 
     fun getCheckType(): Int {
-        return sharedPreferences.getInt("delete_check_key", SIMPLE)
+        return sharedPreferences.getInt("delete_check_key", SECOND)
     }
 
     fun notify(ids: ArrayList<Int>, messages: ArrayList<MessageObject>, dialogId: Long?): ArrayList<MessageObject> {

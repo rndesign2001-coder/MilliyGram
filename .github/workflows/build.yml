@@ -104,6 +104,15 @@ jobs:
           name: ${{ steps.out.outputs.name }}
           path: ${{ steps.out.outputs.name }}
 
+      # Qotish/xato jurnalidagi qisqartirilgan nomlarni (hi7.j kabi) ochish uchun R8 mapping fayli
+      - name: Mapping faylini saqlash
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ steps.out.outputs.tag }}
+          path: TMessagesProj_App/build/outputs/mapping/afatRelease/mapping.txt
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Release chiqarish
         uses: softprops/action-gh-release@v2
         with:
