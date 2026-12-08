@@ -87,6 +87,20 @@ public class MilliyGramSettingsActivity extends UniversalFragment {
         return org.telegram.messenger.MgLang.t(s);
     }
 
+    private final android.util.SparseArray<android.view.View> mgCards = new android.util.SparseArray<>();
+    private final android.util.SparseArray<String> mgCardKeys = new android.util.SparseArray<>();
+
+    /** The card [id] built for [key] last time, or a new one when [key] changed (state, language, theme). */
+    private android.view.View mgCard(int id, String key, org.telegram.messenger.Utilities.Callback0Return<android.view.View> build) {
+        android.view.View view = mgCards.get(id);
+        if (view == null || !key.equals(mgCardKeys.get(id))) {
+            view = build.run();
+            mgCards.put(id, view);
+            mgCardKeys.put(id, key);
+        }
+        return view;
+    }
+
     private Runnable page(int page) {
         return () -> presentFragment(new MgSettingsPage(page));
     }
@@ -114,14 +128,18 @@ public class MilliyGramSettingsActivity extends UniversalFragment {
             return;
         }
         org.telegram.ui.ActionBar.Theme.ResourcesProvider rp = getResourceProvider();
+        // The cards are built once and reused: rebuilding them on every return to this screen (onResume) swapped the
+        // views under the finger, so a tap right after coming back was lost and needed 2-3 tries.
+        final String cardKey = org.telegram.messenger.MgLang.lang() + '|' + org.telegram.ui.ActionBar.Theme.isCurrentThemeDark()
+                + '|' + org.telegram.ui.ActionBar.Theme.getActiveTheme().getKey() + '|' + org.telegram.messenger.MgUpdater.versionName();
         String version = "MilliyGram " + org.telegram.messenger.MgUpdater.versionName();
-        items.add(UItem.asCustomShadow(CARD_HERO, MgSettingsUi.hero(ctx, version,
-                () -> openLink(NEWS_CHANNEL), () -> openLink(CHAT_GROUP), this::checkUpdate)));
-        items.add(UItem.asCustomShadow(CARD_SEARCH, MgSettingsUi.searchBar(ctx, rp, t("Sozlamalardan qidirish"), () -> {
+        items.add(UItem.asCustomShadow(CARD_HERO, mgCard(CARD_HERO, cardKey, () -> MgSettingsUi.hero(ctx, version,
+                () -> openLink(NEWS_CHANNEL), () -> openLink(CHAT_GROUP), this::checkUpdate))));
+        items.add(UItem.asCustomShadow(CARD_SEARCH, mgCard(CARD_SEARCH, cardKey, () -> MgSettingsUi.searchBar(ctx, rp, t("Sozlamalardan qidirish"), () -> {
             if (mgSearchItem != null) {
                 mgSearchItem.openSearch(true);
             }
-        })));
+        }))));
 
         // Tezkor plitkalar
         ArrayList<MgSettingsUi.Tile> tiles = new ArrayList<>();
@@ -133,41 +151,41 @@ public class MilliyGramSettingsActivity extends UniversalFragment {
         tiles.add(new MgSettingsUi.Tile(R.drawable.msg_location, 0xFF10B981, t("Qibla"), t("kompas"), false, () -> MgQibla.open(this)));
         tiles.add(new MgSettingsUi.Tile(R.drawable.msg_theme, 0xFFEC4899, t("Mavzu"), MgThemesActivity.currentName(), false,
                 () -> presentFragment(new MgThemesActivity())));
-        items.add(UItem.asCustomShadow(CARD_TILES, MgSettingsUi.tiles(ctx, rp, tiles)));
+        items.add(UItem.asCustomShadow(CARD_TILES, mgCard(CARD_TILES, cardKey + '|' + simple + '|' + ghost + '|' + MgThemesActivity.currentName(), () -> MgSettingsUi.tiles(ctx, rp, tiles))));
 
         ArrayList<MgSettingsUi.Row> chats = new ArrayList<>();
         chats.add(new MgSettingsUi.Row(R.drawable.msg_folders, 0xFF3B82F6, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_CHATLIST), t("Jildlar, toifalar, arxiv va tablar"), null, page(MgSettingsPage.PAGE_CHATLIST)));
         chats.add(new MgSettingsUi.Row(R.drawable.msg_discussion, 0xFF06B6D4, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_MESSAGES), t("Tarjima, ikki marta bosish, shablonlar, uzatish"), null, page(MgSettingsPage.PAGE_MESSAGES)));
         chats.add(new MgSettingsUi.Row(R.drawable.msg_bots, 0xFF6366F1, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_AUTOMATION), t("Avto-javob, avto-tarjima, kanallarni kuzatish"), null, page(MgSettingsPage.PAGE_AUTOMATION)));
         chats.add(new MgSettingsUi.Row(R.drawable.msg_menu_stories, 0xFFF97316, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_STORIES), t("Hikoyalar panelini yashirish"), null, page(MgSettingsPage.PAGE_STORIES)));
-        items.add(UItem.asCustomShadow(CARD_CHATS, MgSettingsUi.section(ctx, rp, t("Chatlar va xabarlar"), chats)));
+        items.add(UItem.asCustomShadow(CARD_CHATS, mgCard(CARD_CHATS, cardKey, () -> MgSettingsUi.section(ctx, rp, t("Chatlar va xabarlar"), chats))));
 
         ArrayList<MgSettingsUi.Row> safe = new ArrayList<>();
         safe.add(new MgSettingsUi.Row(R.drawable.msg_secret, 0xFFEF4444, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_PRIVACY), t("Chat qulfi, sharpa rejimi, yashirin bo'lim, firibgarlikdan himoya"), null, page(MgSettingsPage.PAGE_PRIVACY)));
         safe.add(new MgSettingsUi.Row(R.drawable.msg_notifications, 0xFFF43F5E, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_NOTIFY), t("Fokus rejimi, javobsiz xabar eslatmasi"), null, page(MgSettingsPage.PAGE_NOTIFY)));
-        items.add(UItem.asCustomShadow(CARD_SAFE, MgSettingsUi.section(ctx, rp, t("Xavfsizlik"), safe)));
+        items.add(UItem.asCustomShadow(CARD_SAFE, mgCard(CARD_SAFE, cardKey, () -> MgSettingsUi.section(ctx, rp, t("Xavfsizlik"), safe))));
 
         ArrayList<MgSettingsUi.Row> life = new ArrayList<>();
         life.add(new MgSettingsUi.Row(R.drawable.msg_calendar2, 0xFF10B981, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_PRAYER), t("Barcha tumanlar uchun vaqtlar, eslatma, qibla kompasi"), null, page(MgSettingsPage.PAGE_PRAYER)));
-        items.add(UItem.asCustomShadow(CARD_LIFE, MgSettingsUi.section(ctx, rp, t("Kundalik hayot"), life)));
+        items.add(UItem.asCustomShadow(CARD_LIFE, mgCard(CARD_LIFE, cardKey, () -> MgSettingsUi.section(ctx, rp, t("Kundalik hayot"), life))));
 
         ArrayList<MgSettingsUi.Row> look = new ArrayList<>();
         look.add(new MgSettingsUi.Row(R.drawable.msg_theme, 0xFFEC4899, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_THEMES), t("Milliy naqshli mavzular va chat foni"), null, page(MgSettingsPage.PAGE_THEMES)));
         look.add(new MgSettingsUi.Row(R.drawable.msg_palette, 0xFFA855F7, t("Dizayn"), t("Ranglar, burchaklar va shriftlar"), null, () -> presentFragment(new MgDesignActivity())));
         look.add(new MgSettingsUi.Row(R.drawable.msg_openprofile, 0xFF14B8A6, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_PROFILE), t("ID, yolg'on ism, profil kartasi (QR)"), null, page(MgSettingsPage.PAGE_PROFILE)));
-        items.add(UItem.asCustomShadow(CARD_LOOK, MgSettingsUi.section(ctx, rp, t("Ko'rinish"), look)));
+        items.add(UItem.asCustomShadow(CARD_LOOK, mgCard(CARD_LOOK, cardKey, () -> MgSettingsUi.section(ctx, rp, t("Ko'rinish"), look))));
 
         ArrayList<MgSettingsUi.Row> sys = new ArrayList<>();
         sys.add(new MgSettingsUi.Row(R.drawable.msg_settings, 0xFF64748B, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_GENERAL), t("Silkitib yashirish, bayram tabriklari"), null, page(MgSettingsPage.PAGE_GENERAL)));
         sys.add(new MgSettingsUi.Row(R.drawable.msg_download, 0xFF0EA5E9, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_DATA), t("Trafik tejash, proksi, xotira"), null, page(MgSettingsPage.PAGE_DATA)));
         sys.add(new MgSettingsUi.Row(R.drawable.msg_copy, 0xFF22C55E, MgSettingsPage.pageTitle(MgSettingsPage.PAGE_BACKUP), t("Boshqa telefonga ko'chirish uchun nusxa"), null, page(MgSettingsPage.PAGE_BACKUP)));
-        items.add(UItem.asCustomShadow(CARD_SYSTEM, MgSettingsUi.section(ctx, rp, t("Tizim"), sys)));
+        items.add(UItem.asCustomShadow(CARD_SYSTEM, mgCard(CARD_SYSTEM, cardKey, () -> MgSettingsUi.section(ctx, rp, t("Tizim"), sys))));
 
         ArrayList<MgSettingsUi.Row> help = new ArrayList<>();
         help.add(new MgSettingsUi.Row(R.drawable.msg_emoji_activities, 0xFFF59E0B, t("MilliyGram imkoniyatlari"), t("Qisqa tanishtiruv"), null, () -> MgOnboarding.show(getParentActivity())));
         help.add(new MgSettingsUi.Row(R.drawable.msg_help, 0xFF3B82F6, t("Sozlamalar bo'yicha sayohat"), t("Har bir bo'lim nima qilishini ko'rsatadi"), null, this::startTour));
         help.add(new MgSettingsUi.Row(R.drawable.msg_info, 0xFF64748B, t("MilliyGram haqida"), t("Versiya, kanallar va yordam xizmati"), null, () -> presentFragment(new MgAboutActivity())));
-        items.add(UItem.asCustomShadow(CARD_HELP, MgSettingsUi.section(ctx, rp, t("Yordam"), help)));
+        items.add(UItem.asCustomShadow(CARD_HELP, mgCard(CARD_HELP, cardKey, () -> MgSettingsUi.section(ctx, rp, t("Yordam"), help))));
     }
 
     private void toggleGhost() {
