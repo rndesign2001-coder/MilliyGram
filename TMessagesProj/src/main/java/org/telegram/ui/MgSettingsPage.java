@@ -185,6 +185,8 @@ public class MgSettingsPage extends UniversalFragment {
     };
 
     private final int page;
+    /** "Umumiy sozlamalar": how many of ALL_ORDER's pages are in the list so far. */
+    private int mgAllShown = 3;
 
     public MgSettingsPage(int page) {
         this.page = page;
@@ -201,6 +203,15 @@ public class MgSettingsPage extends UniversalFragment {
     @Override
     public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
         super.onTransitionAnimationEnd(isOpen, backward);
+        if (isOpen && !backward && page == PAGE_ALL && mgAllShown < ALL_ORDER.length) {
+            // The rest of "Umumiy sozlamalar" once the screen is open: the opening never waits for every page.
+            mgAllShown = ALL_ORDER.length;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(false);
+                }
+            });
+        }
         if (!isOpen || backward || mgHighlight == null || listView == null || listView.adapter == null) {
             return;
         }
@@ -251,8 +262,9 @@ public class MgSettingsPage extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (page == PAGE_ALL) {
-            // Every setting in one scrolling list (the ids are unique across the pages, so one click handler serves all)
-            for (int i = 0; i < ALL_ORDER.length; i++) {
+            // Every setting in one scrolling list (the ids are unique across the pages, so one click handler serves all).
+            // The first pages show at once, the others right after the opening animation (onTransitionAnimationEnd).
+            for (int i = 0; i < Math.min(mgAllShown, ALL_ORDER.length); i++) {
                 items.add(UItem.asLargeHeader(pageTitle(ALL_ORDER[i])));
                 fillPage(ALL_ORDER[i], items, adapter);
             }

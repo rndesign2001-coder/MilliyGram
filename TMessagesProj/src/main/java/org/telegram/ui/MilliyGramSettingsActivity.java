@@ -102,8 +102,31 @@ public class MilliyGramSettingsActivity extends UniversalFragment {
         return view;
     }
 
+    private long mgLastOpen;
+
     private Runnable page(int page) {
-        return () -> presentFragment(new MgSettingsPage(page));
+        return () -> {
+            // Taps that piled up while the screen was busy must not open the same page several times.
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - mgLastOpen < 700) {
+                return;
+            }
+            mgLastOpen = now;
+            mgOpen(new MgSettingsPage(page), 0);
+        };
+    }
+
+    /**
+     * Telegram refuses to open a screen while another one is still animating (it treats the tap as nothing): the tap is
+     * kept and tried again a moment later instead of being lost.
+     */
+    private void mgOpen(MgSettingsPage fragment, int attempt) {
+        if (getParentActivity() == null || isFinishing()) {
+            return;
+        }
+        if (!presentFragment(fragment) && attempt < 8) {
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> mgOpen(fragment, attempt + 1), 200);
+        }
     }
 
     /** Kanal yoki guruhni Telegram ichida to'g'ridan-to'g'ri ochadi (brauzersiz) */
