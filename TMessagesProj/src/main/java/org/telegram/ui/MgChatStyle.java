@@ -287,6 +287,12 @@ public final class MgChatStyle {
         return AndroidUtilities.computePerceivedBrightness(base) > 0.6f ? (darkAlpha << 24) : ((lightAlpha << 24) | 0xffffff);
     }
 
+    /** A stronger shade of the bubble color for rings and bars: lighter on dark bubbles, darker on light ones. */
+    private static int accent(int base) {
+        boolean light = AndroidUtilities.computePerceivedBrightness(base) > 0.6f;
+        return androidx.core.graphics.ColorUtils.blendARGB(base | 0xff000000, light ? 0xff000000 : 0xffffffff, light ? 0.35f : 0.55f);
+    }
+
     public static void drawShadow(Canvas canvas, Path path, int shadowColor) {
         shadowPaint.setColor(shadowColor);
         canvas.save();
@@ -337,20 +343,19 @@ public final class MgChatStyle {
                 break;
             }
             case SHAPE_EDGE: {
-                p.setAlpha(alpha * 40 / 100);
+                // Solid bubble (the text colors are made for it) with a bright ring and a soft glow around it.
                 canvas.drawPath(path, p);
-                p.setAlpha(alpha);
-                Paint.Style st = p.getStyle();
-                float sw = p.getStrokeWidth();
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(dp(4));
-                p.setAlpha(alpha * 25 / 100);
-                canvas.drawPath(path, p);
-                p.setStrokeWidth(dp(1.6f));
-                p.setAlpha(alpha);
-                canvas.drawPath(path, p);
-                p.setStyle(st);
-                p.setStrokeWidth(sw);
+                int ring = accent(base);
+                decoPaint.setStyle(Paint.Style.STROKE);
+                decoPaint.setStrokeWidth(dp(4));
+                decoPaint.setColor(ring);
+                decoPaint.setAlpha(60 * alpha / 255);
+                canvas.drawPath(path, decoPaint);
+                decoPaint.setStrokeWidth(dp(1.6f));
+                decoPaint.setColor(ring);
+                decoPaint.setAlpha(alpha);
+                canvas.drawPath(path, decoPaint);
+                decoPaint.setStyle(Paint.Style.FILL);
                 break;
             }
             case SHAPE_FRAME: {
@@ -368,12 +373,13 @@ public final class MgChatStyle {
                 break;
             }
             case SHAPE_SIDE_LINE: {
-                p.setAlpha(alpha * 22 / 100);
                 canvas.drawPath(path, p);
-                p.setAlpha(alpha);
-                float w = dp(3);
-                tmpRect.set(out ? body.right - w : body.left, body.top, out ? body.right : body.left + w, body.bottom);
-                canvas.drawRoundRect(tmpRect, w / 2f, w / 2f, p);
+                float w = dp(3.5f), in = dp(4), v = Math.min(dp(5), body.height() / 4f);
+                tmpRect.set(out ? body.right - in - w : body.left + in, body.top + v, out ? body.right - in : body.left + in + w, body.bottom - v);
+                decoPaint.setStyle(Paint.Style.FILL);
+                decoPaint.setColor(accent(base));
+                decoPaint.setAlpha(alpha);
+                canvas.drawRoundRect(tmpRect, w / 2f, w / 2f, decoPaint);
                 break;
             }
             case SHAPE_GLASS: {
@@ -381,8 +387,10 @@ public final class MgChatStyle {
                 if (glossShader == null) {
                     glossShader = new LinearGradient(0, 0, 0, 1, 0x66ffffff, 0x00ffffff, Shader.TileMode.CLAMP);
                 }
+                // The shine is a band along the top, the same on one line and on ten.
+                float band = Math.min(body.height() * 0.5f, dp(20));
                 glossMatrix.reset();
-                glossMatrix.setScale(1, body.height() * 0.6f);
+                glossMatrix.setScale(1, band);
                 glossMatrix.postTranslate(0, body.top);
                 glossShader.setLocalMatrix(glossMatrix);
                 decoPaint.setStyle(Paint.Style.FILL);
@@ -391,10 +399,16 @@ public final class MgChatStyle {
                 decoPaint.setShader(glossShader);
                 canvas.save();
                 canvas.clipPath(path);
-                float inset = dp(2);
-                tmpRect.set(body.left + inset, body.top + inset, body.right - inset, body.top + body.height() * 0.55f);
-                float r = Math.min(body.height() / 2f, dp(18));
-                canvas.drawRoundRect(tmpRect, r, r, decoPaint);
+                tmpRect.set(body.left, body.top, body.right, body.top + band);
+                canvas.drawRect(tmpRect, decoPaint);
+                // a thin bright rim
+                decoPaint.setShader(null);
+                decoPaint.setStyle(Paint.Style.STROKE);
+                decoPaint.setStrokeWidth(dp(1));
+                decoPaint.setColor(0x40ffffff);
+                decoPaint.setAlpha(0x40 * alpha / 255);
+                canvas.drawPath(path, decoPaint);
+                decoPaint.setStyle(Paint.Style.FILL);
                 canvas.restore();
                 decoPaint.setShader(null);
                 break;

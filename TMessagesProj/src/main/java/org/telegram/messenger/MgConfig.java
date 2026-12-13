@@ -32,8 +32,18 @@ public class MgConfig {
     public static final int SIMPLE_MODE_FONT_SIZE = 21;
     public static final int NORMAL_FONT_SIZE = 16;
 
+    private static volatile SharedPreferences prefs;
+
+    /**
+     * Kept once found: Context.getSharedPreferences takes a process-wide lock on every call, and these settings are
+     * read per chat while the chat list is sorted on the main thread (a 2 s freeze on accounts with many chats).
+     */
     private static SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences p = prefs;
+        if (p == null) {
+            p = prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        }
+        return p;
     }
 
     // ---------- Umumiy ----------
