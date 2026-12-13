@@ -59,6 +59,7 @@ public class MessageDrawable extends Drawable {
     private int topY;
     private boolean isTopNear;
     private boolean isBottomNear;
+    private final int[] mgRadii = new int[2];
     private boolean botButtonsBottom;
     public boolean themePreview;
 
@@ -322,12 +323,12 @@ public class MessageDrawable extends Drawable {
 
         topY = top - (gradientShader instanceof BitmapShader ? heightOffset : 0);
         isTopNear = topNear;
-        isBottomNear = bottomNear;
+        isBottomNear = bottomNear || org.telegram.ui.MgChatStyle.noTail();
     }
 
     public void setTopBottomNear(boolean topNear, boolean bottomNear) {
         isTopNear = topNear;
-        isBottomNear = bottomNear;
+        isBottomNear = bottomNear || org.telegram.ui.MgChatStyle.noTail();
     }
 
     public int getTopY() {
@@ -615,6 +616,11 @@ public class MessageDrawable extends Drawable {
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
+            if (org.telegram.ui.MgChatStyle.shape != 0) {
+                org.telegram.ui.MgChatStyle.radii(rad, nearRad, bounds, mgRadii);
+                rad = mgRadii[0];
+                nearRad = mgRadii[1];
+            }
         }
         int smallRad = dp(6);
 
@@ -678,6 +684,11 @@ public class MessageDrawable extends Drawable {
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
+            if (org.telegram.ui.MgChatStyle.shape != 0) {
+                org.telegram.ui.MgChatStyle.radii(rad, nearRad, bounds, mgRadii);
+                rad = mgRadii[0];
+                nearRad = mgRadii[1];
+            }
         }
         int smallRad = dp(6);
         int top = Math.max(bounds.top, 0);
@@ -895,9 +906,12 @@ public class MessageDrawable extends Drawable {
         Rect lastRect = new Rect();
         boolean lastDrawFullTop;
         boolean lastDrawFullBottom;
+        int mgLastShape;
 
         public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop) {
-            boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || !drawFullTop || !drawFullBottom;
+            boolean mgShapeChanged = mgLastShape != org.telegram.ui.MgChatStyle.shapeVersion;
+            mgLastShape = org.telegram.ui.MgChatStyle.shapeVersion;
+            boolean invalidate = mgShapeChanged || lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || !drawFullTop || !drawFullBottom;
             lastDrawFullTop = drawFullTop;
             lastDrawFullBottom = drawFullBottom;
             lastRect.set(bounds);

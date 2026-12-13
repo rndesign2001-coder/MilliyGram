@@ -334,7 +334,14 @@ public class MgCustomForward {
         }));
         optionsBox.addView(autoDelCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
 
-        EditTextCaption edit = new EditTextCaption(ctx, fragment.getResourceProvider());
+        EditTextCaption edit = new EditTextCaption(ctx, fragment.getResourceProvider()) {
+            @Override
+            protected void extendActionMode(android.view.ActionMode actionMode, android.view.Menu menu) {
+                // The same formatting on a selection as in the chat's field: quote, spoiler, bold, italic, mono, …
+                ChatActivity.fillActionModeMenu(menu, null, true, true);
+                super.extendActionMode(actionMode, menu);
+            }
+        };
         edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         edit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         edit.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));

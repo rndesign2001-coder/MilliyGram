@@ -125,6 +125,9 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_DEL_TINT = 216;
     private static final int ID_DEL_GROUPS = 217;
     private static final int ID_DEL_ALL = 218;
+    private static final int ID_BUBBLE_SHAPE = 219;
+    private static final int ID_CHECK_STYLE = 220;
+    private static final int ID_CHAT_EFFECT = 221;
     private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
@@ -372,6 +375,9 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asButton(ID_CHAT_BG, R.drawable.msg_background, org.telegram.messenger.MgLang.t("Chat foni")));
                 items.add(UItem.asButton(ID_DESIGN, R.drawable.msg_palette, org.telegram.messenger.MgLang.t("Dizayn (ranglarni sozlash)")));
                 items.add(UItem.asButton(ID_CHAT_SETTINGS, R.drawable.msg_msgbubble3, org.telegram.messenger.MgLang.t("Chat sozlamalari (shrift, burchaklar)")));
+                items.add(UItem.asButton(ID_BUBBLE_SHAPE, R.drawable.msg_msgbubble3, org.telegram.messenger.MgLang.t("Varaq ko'rinishi"), MgChatStyle.shapeNames()[Math.max(0, Math.min(3, MgChatStyle.shape))]));
+                items.add(UItem.asButton(ID_CHECK_STYLE, R.drawable.msg_select, org.telegram.messenger.MgLang.t("Belgilar uslubi"), MgChatStyle.checkNames()[Math.max(0, Math.min(5, MgChatStyle.checkStyle()))]));
+                items.add(UItem.asButton(ID_CHAT_EFFECT, R.drawable.msg_reactions2, org.telegram.messenger.MgLang.t("Orqa fon effekti"), MgChatStyle.effectNames()[Math.max(0, Math.min(1, MgChatStyle.effect()))]));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Har bir milliy mavzuning o'z naqshli chat foni bor. \"Dizayn\" bo'limida har bir ekran rangini alohida o'zgartirish mumkin.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Kun vaqtiga qarab fon")));
                 items.add(UItem.asCheck(ID_LIVE_ON, org.telegram.messenger.MgLang.t("Fonni vaqtga qarab almashtirish")).setChecked(MgLiveBackground.isSwitchOn()));
@@ -823,6 +829,15 @@ public class MgSettingsPage extends UniversalFragment {
                 break;
             case ID_CHAT_SETTINGS:
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                break;
+            case ID_BUBBLE_SHAPE:
+                pick(org.telegram.messenger.MgLang.t("Varaq ko'rinishi"), MgChatStyle.shapeNames(), MgChatStyle::setShape);
+                break;
+            case ID_CHECK_STYLE:
+                pick(org.telegram.messenger.MgLang.t("Belgilar uslubi"), MgChatStyle.checkNames(), MgChatStyle::setCheckStyle);
+                break;
+            case ID_CHAT_EFFECT:
+                pick(org.telegram.messenger.MgLang.t("Orqa fon effekti"), MgChatStyle.effectNames(), MgChatStyle::setEffect);
                 break;
             case ID_SHOW_ID:
                 toggle(view, "show_profile_id", true);
