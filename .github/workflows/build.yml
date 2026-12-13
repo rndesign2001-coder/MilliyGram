@@ -113,10 +113,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      # Mapping relizga ham qo'shiladi (qotish logini artefaktga kirmasdan ochish uchun)
+      - name: Mapping'ni relizga tayyorlash
+        run: |
+          MAP=TMessagesProj_App/build/outputs/mapping/afatRelease/mapping.txt
+          if [ -f "$MAP" ]; then gzip -9 -c "$MAP" > "mapping-${{ steps.out.outputs.tag }}.txt.gz"; else touch "mapping-${{ steps.out.outputs.tag }}.txt.gz"; fi
+
       - name: Release chiqarish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.out.outputs.tag }}
           name: MilliyGram ${{ steps.out.outputs.tag }}
           body: "Avtomatik yig'ilgan APK. Norasmiy Telegram klienti."
-          files: ${{ steps.out.outputs.name }}
+          files: |
+            ${{ steps.out.outputs.name }}
+            mapping-${{ steps.out.outputs.tag }}.txt.gz

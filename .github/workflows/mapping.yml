@@ -1,0 +1,37 @@
+name: Mapping'ni olish
+
+# APK yig'ilishidagi R8 mapping artefaktini ci-mapping-apk branch'iga yozadi (qotish loglarini ochish uchun).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "APK yig'ilishining run id raqami"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: mapping-*
+          path: maps
+      - name: Branch'ga yozish
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out
+          for d in "$GITHUB_WORKSPACE"/maps/*; do
+            n=$(basename "$d")
+            gzip -9 -c "$d/mapping.txt" > "$n.txt.gz"
+            grep -m1 "^# pg_map_id" "$d/mapping.txt" > "$n.id" || true
+          done
+          ls -la
+          git init -q && git checkout -q -b ci-mapping-apk
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "mapping run ${{ inputs.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-mapping-apk
