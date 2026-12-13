@@ -214,7 +214,9 @@ public class DebugSettingsActivity extends UniversalFragment {
             items.add(UItem.asCheck(ID_VIEW_METRICS, "Debug view metrics").setChecked(SharedConfig.debugViewMetrics));
             items.add(UItem.asCheck(ID_WIDGET_STATIC_LAYERS, "Widget static layers").setChecked(SharedConfig.widgetStaticLayers));
         }
-        items.add(UItem.asCheck(ID_COMPACT_MODE, getString(R.string.CompactMode)).setChecked(SharedConfig.compactMode));
+        if (BuildVars.DEBUG_PRIVATE_VERSION) {
+            items.add(UItem.asCheck(ID_COMPACT_MODE, getString(R.string.CompactMode)).setChecked(SharedConfig.compactMode));
+        }
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Camera and media"));

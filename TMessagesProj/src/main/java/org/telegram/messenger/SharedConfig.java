@@ -626,7 +626,8 @@ public class SharedConfig {
             pauseMusicOnRecord = preferences.getBoolean("pauseMusicOnRecord", true);
             pauseMusicOnMedia = preferences.getBoolean("pauseMusicOnMedia", false);
             // compact mode is still in development: private beta only
-            compactMode = preferences.getBoolean("compactMode", false);
+            // MilliyGram: an unfinished mode (incoming bubbles vanish); a switch left on from the debug menu is ignored
+            compactMode = BuildVars.DEBUG_PRIVATE_VERSION && preferences.getBoolean("compactMode", false);
             forceDisableTabletMode = preferences.getBoolean("forceDisableTabletMode", false);
             streamAllVideo = preferences.getBoolean("streamAllVideo", BuildVars.DEBUG_VERSION);
             streamMkv = preferences.getBoolean("streamMkv", false);

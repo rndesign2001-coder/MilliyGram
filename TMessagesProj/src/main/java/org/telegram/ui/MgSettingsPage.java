@@ -129,6 +129,7 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_CHECK_STYLE = 220;
     private static final int ID_CHAT_EFFECT = 221;
     private static final int ID_PROFILE_DESIGN = 222;
+    private static final int ID_TABS_VISIBLE = 223;
     private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
@@ -303,6 +304,11 @@ public class MgSettingsPage extends UniversalFragment {
             case PAGE_CHATLIST: {
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Jildlar")));
                 items.add(UItem.asCheck(ID_ICON_TABS, org.telegram.messenger.MgLang.t("Jildlarni ikonkada ko'rsatish")).setChecked(MgConfig.isFolderIconTabs()));
+                if (MgConfig.isFolderIconTabs()) {
+                    int mgVis = MgConfig.getInt("folder_tabs_visible", 0);
+                    items.add(UItem.asButton(ID_TABS_VISIBLE, R.drawable.msg_folders, org.telegram.messenger.MgLang.t("Ekrandagi jildlar soni"),
+                            mgVis <= 0 ? org.telegram.messenger.MgLang.t("Avtomatik") : mgVis + org.telegram.messenger.MgLang.t(" ta")));
+                }
                 items.add(UItem.asCheck(ID_TAB_MUTED, org.telegram.messenger.MgLang.t("Hisoblagichda ovozsiz chatlar ham")).setChecked(MgConfig.getBool("tab_count_muted", true)));
                 items.add(UItem.asButton(ID_FOLDERS, R.drawable.msg_folders, org.telegram.messenger.MgLang.t("Lokal jildlar va ikonkalar")));
                 items.add(UItem.asButton(ID_CATEGORIES, R.drawable.msg_addfolder, org.telegram.messenger.MgLang.t("Toifalar"), String.valueOf(MgLocalFolders.getCategories(currentAccount).size())));
@@ -768,6 +774,9 @@ public class MgSettingsPage extends UniversalFragment {
             case ID_ICON_TABS:
                 toggle(view, "folder_icon_tabs", MgConfig.isFolderIconTabs());
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                if (listView != null) {
+                    listView.adapter.update(true);
+                }
                 break;
             case ID_ARCHIVE_TABS:
                 toggle(view, "archive_all_tabs", true);
@@ -838,6 +847,15 @@ public class MgSettingsPage extends UniversalFragment {
             case ID_CHECK_STYLE:
                 presentFragment(new MgStylePickerActivity(MgStylePickerActivity.MODE_CHECK));
                 break;
+            case ID_TABS_VISIBLE: {
+                final int[] values = {0, 5, 6, 7, 8, 9};
+                String[] names = new String[values.length];
+                for (int i = 0; i < values.length; i++) {
+                    names[i] = values[i] == 0 ? org.telegram.messenger.MgLang.t("Avtomatik (hozirgiday)") : values[i] + org.telegram.messenger.MgLang.t(" ta — surib o'tiladi");
+                }
+                pick(org.telegram.messenger.MgLang.t("Ekrandagi jildlar soni"), names, w -> MgConfig.setInt("folder_tabs_visible", values[w]));
+                break;
+            }
             case ID_PROFILE_DESIGN:
                 org.telegram.messenger.SharedConfig.toggleProfileNewDesign();
                 if (view instanceof org.telegram.ui.Cells.TextCheckCell) {

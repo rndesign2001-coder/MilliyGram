@@ -928,6 +928,9 @@ public class MessageDrawable extends Drawable {
         }
         mgBody.set(l, b.top + padding, r, b.bottom - padding);
         boolean tail = !media && !isBottomNear && !botButtonsBottom;
+        if (media && style == org.telegram.ui.MgChatStyle.SHAPE_NOTEPAD) {
+            style = org.telegram.ui.MgChatStyle.SHAPE_SQUARE; // photos are clipped by this path: no punched holes in them
+        }
         org.telegram.ui.MgChatStyle.buildPath(target, mgBody, isOut, isTopNear, isBottomNear || botButtonsBottom, tail, style, dp(SharedConfig.bubbleRadius));
     }
 
@@ -949,6 +952,9 @@ public class MessageDrawable extends Drawable {
             org.telegram.ui.MgChatStyle.drawShadow(canvas, path, getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow));
         }
         boolean tail = currentType != TYPE_MEDIA && !isBottomNear && !botButtonsBottom;
+        if (currentType == TYPE_MEDIA && style == org.telegram.ui.MgChatStyle.SHAPE_NOTEPAD) {
+            style = org.telegram.ui.MgChatStyle.SHAPE_SQUARE;
+        }
         org.telegram.ui.MgChatStyle.drawBubble(canvas, path, mgBody, p, base, isOut, tail, style);
         if (gradientShader != null && isSelected) {
             int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);

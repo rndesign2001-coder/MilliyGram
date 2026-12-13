@@ -263,13 +263,10 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
-            "Ko'p chatli akkauntlarda yangi xabar kelganda qotish tuzatildi",
-            "\"Nurli hoshiya\", \"Yon chiziq\" va \"Shisha\" varaqlari kunduzgi va tungi mavzularda, uzun matnlarda chiroyli ko'rinadi",
-            "Chat sozlamalarida: Orqa fon effekti, Varaq ko'rinishi, Belgilar uslubi — har birini chatda ko'rib tanlash",
-            "16 xil varaq: Kapsula, Bloknot, Nurli hoshiya, Yurakcha, Olmos, Shisha va boshqalar",
-            "15 xil belgi: yuraklar, yulduzlar, gullar, panjalar, tojlar va boshqalar",
-            "Effektlar: qor, uchar yuraklar, yulduzli osmon, gul yaproqlari, pufakchalar, konfetti",
-            "MilliyGram → Mavzular: \"Yangi profil dizayni\" tugmasi",
+            "Ba'zi telefonlarda (masalan, Honor) xabar varaqlari yo'qolib qolishi tuzatildi",
+            "Tanlangan belgilar uslubi chatlar ro'yxatida ham ko'rinadi",
+            "Chatlar ro'yxati → \"Ekrandagi jildlar soni\": 5–9 ta jild, qolgani surib o'tiladi",
+            "Ko'p chatli akkauntlarda qotish tuzatildi, chat uslublari yaxshilandi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

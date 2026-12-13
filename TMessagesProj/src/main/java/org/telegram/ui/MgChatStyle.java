@@ -479,6 +479,10 @@ public final class MgChatStyle {
             Theme.chat_msgOutHalfCheckSelectedDrawable = swap("outHalfSel", Theme.chat_msgOutHalfCheckSelectedDrawable, style, false, map, Theme.key_drawable_msgOutHalfCheckSelected);
             Theme.chat_msgMediaHalfCheckDrawable = swap("mediaHalf", Theme.chat_msgMediaHalfCheckDrawable, style, false, map, null);
             Theme.chat_msgStickerHalfCheckDrawable = swap("stickerHalf", Theme.chat_msgStickerHalfCheckDrawable, style, false, map, Theme.key_drawable_msgStickerHalfCheck);
+            // the chat list shows the same marks
+            Theme.dialogs_checkDrawable = swap("dlg", Theme.dialogs_checkDrawable, style, false, null, null);
+            Theme.dialogs_checkReadDrawable = swap("dlgRead", Theme.dialogs_checkReadDrawable, style, true, null, null);
+            Theme.dialogs_halfCheckDrawable = swap("dlgHalf", Theme.dialogs_halfCheckDrawable, style, false, null, null);
         } catch (Throwable e) {
             FileLog.e(e);
         }

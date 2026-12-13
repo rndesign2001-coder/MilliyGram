@@ -7494,6 +7494,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         super.onResume();
         MgInfoChip.refreshHolder(mgInfoChipHolder); // MilliyGram
         MgLiveBackground.startTicker();
+        if (filterTabsView != null) {
+            filterTabsView.requestLayout(); // MilliyGram: the number of folder icons per screen may have changed
+        }
         if (folderId == 0 && !onlySelect) {
             org.telegram.messenger.MgGrowth.tick(currentAccount);
         }

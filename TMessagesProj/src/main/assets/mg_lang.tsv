@@ -2089,3 +2089,11 @@ Effektlar: qor, uchar yuraklar, yulduzli osmon, gul yaproqlari, pufakchalar, kon
 MilliyGram → Mavzular: \"Yangi profil dizayni\" tugmasi	MilliyGram → Темы: переключатель «Новый дизайн профиля»	MilliyGram → Themes: "New profile design" switch
 Ko'p chatli akkauntlarda yangi xabar kelganda qotish tuzatildi	Исправлено зависание при новых сообщениях на аккаунтах с большим числом чатов	Fixed a freeze on new messages for accounts with many chats
 \"Nurli hoshiya\", \"Yon chiziq\" va \"Shisha\" varaqlari kunduzgi va tungi mavzularda, uzun matnlarda chiroyli ko'rinadi	Пузыри «Светящийся контур», «Боковая линия» и «Стекло» хорошо смотрятся в дневной и ночной темах и на длинных текстах	"Glowing edge", "Side line" and "Glass" bubbles look right in day and night themes and on long texts
+Ekrandagi jildlar soni	Папок на экране	Folders on screen
+Avtomatik	Автоматически	Automatic
+Avtomatik (hozirgiday)	Автоматически (как сейчас)	Automatic (as now)
+ ta — surib o'tiladi	 — листаются свайпом	 — swipe for more
+Ba'zi telefonlarda (masalan, Honor) xabar varaqlari yo'qolib qolishi tuzatildi	Исправлено исчезновение пузырей сообщений на некоторых телефонах (например, Honor)	Fixed message bubbles disappearing on some phones (e.g. Honor)
+Tanlangan belgilar uslubi chatlar ro'yxatida ham ko'rinadi	Выбранный стиль галочек теперь виден и в списке чатов	The chosen check mark style now shows in the chat list too
+Chatlar ro'yxati → \"Ekrandagi jildlar soni\": 5–9 ta jild, qolgani surib o'tiladi	Список чатов → «Папок на экране»: 5–9 папок, остальные листаются	Chat list → "Folders on screen": 5–9 folders, swipe for the rest
+Ko'p chatli akkauntlarda qotish tuzatildi, chat uslublari yaxshilandi	Исправлено зависание на аккаунтах с большим числом чатов, улучшены стили чата	Fixed a freeze on accounts with many chats, improved chat styles

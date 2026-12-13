@@ -165,6 +165,10 @@ public class FilterTabsView extends FrameLayout {
             }
             width += counterResultWidth;
 
+            if (mgIcon != null && mgSlotWidth > 0) {
+                // MilliyGram: a fixed number of folder icons per screen, each in an equal slot
+                return Math.max(dp(16), mgSlotWidth - dp(TAB_PADDING_WIDTH));
+            }
             return Math.max(dp(16), width);
         }
 
@@ -843,6 +847,21 @@ public class FilterTabsView extends FrameLayout {
 
     private int additionalTabWidth;
     private int extraTabWidth;
+    /** MilliyGram: width of one folder icon slot when a fixed number of icons fits the screen; 0 is Telegram's own sizing. */
+    private int mgSlotWidth;
+
+    private int mgComputeSlotWidth(int width) {
+        int n = org.telegram.messenger.MgConfig.getInt("folder_tabs_visible", 0);
+        if (n <= 0 || width <= 0 || tabs.isEmpty()) {
+            return 0;
+        }
+        for (int i = 0; i < tabs.size(); i++) {
+            if (tabs.get(i).mgIcon == null) {
+                return 0;
+            }
+        }
+        return width / Math.max(3, Math.min(12, n));
+    }
 
     /** extra width added to every tab (and its selector) when there is no "All Chats" tab to spread them */
     public void setExtraTabWidth(int width) {
@@ -1699,6 +1718,13 @@ public class FilterTabsView extends FrameLayout {
             final float add = additionalTabWidth / 2f;
 
             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
+            if (mgSlotWidth > 0) {
+                // equal slots: the pill stays a pill around the icon, centered in its slot
+                float cx = indicatorX + indicatorWidth / 2f;
+                float half = Math.min(indicatorWidth / 2f + dp(TAB_INTERNAL_PADDING) + add, Math.max(dp(18), mgSlotWidth / 2f - dp(2)));
+                half = Math.min(half, dp(30));
+                selectorDrawable.setBounds((int) (cx - half), y, (int) (cx + half), y + dp(28));
+            } else
             selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
             selectorDrawable.setAlpha(31);
             selectorDrawable.draw(canvas);
@@ -1745,6 +1771,20 @@ public class FilterTabsView extends FrameLayout {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (!tabs.isEmpty()) {
             final int width = MeasureSpec.getSize(widthMeasureSpec) - listViewPaddingH * 2;
+            final int slot = mgComputeSlotWidth(width);
+            if (slot != mgSlotWidth) {
+                mgSlotWidth = slot;
+                allTabsWidth = 0;
+                for (int b = 0; b < tabs.size(); b++) {
+                    allTabsWidth += tabs.get(b).getWidth(false) + dp(TAB_PADDING_WIDTH);
+                }
+                ignoreLayout = true;
+                RecyclerView.ItemAnimator mgAnimator = listView.getItemAnimator();
+                listView.setItemAnimator(null);
+                adapter.notifyDataSetChanged();
+                listView.setItemAnimator(mgAnimator);
+                ignoreLayout = false;
+            }
             Tab firstTab = findDefaultTab();
             if (firstTab != null) {
                 firstTab.setTitle(LocaleController.getString(R.string.FilterAllChats), null, false);
