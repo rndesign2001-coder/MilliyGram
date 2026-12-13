@@ -2786,7 +2786,7 @@ public class ChatActivity extends BaseFragment implements
             if (currentChat == null) {
                 final CountDownLatch countDownLatch = new CountDownLatch(1);
                 final MessagesStorage messagesStorage = getMessagesStorage();
-                messagesStorage.getStorageQueue().postRunnable(() -> {
+                messagesStorage.getStorageQueue().postToFrontRunnable(() -> { // MilliyGram: the UI thread waits for it (ANR)
                     currentChat = messagesStorage.getChat(chatId);
                     countDownLatch.countDown();
                 });
@@ -2824,7 +2824,7 @@ public class ChatActivity extends BaseFragment implements
             if (currentUser == null) {
                 final MessagesStorage messagesStorage = getMessagesStorage();
                 final CountDownLatch countDownLatch = new CountDownLatch(1);
-                messagesStorage.getStorageQueue().postRunnable(() -> {
+                messagesStorage.getStorageQueue().postToFrontRunnable(() -> { // MilliyGram: the UI thread waits for it (ANR)
                     currentUser = messagesStorage.getUser(userId);
                     countDownLatch.countDown();
                 });
@@ -2859,7 +2859,7 @@ public class ChatActivity extends BaseFragment implements
             final MessagesStorage messagesStorage = getMessagesStorage();
             if (currentEncryptedChat == null) {
                 final CountDownLatch countDownLatch = new CountDownLatch(1);
-                messagesStorage.getStorageQueue().postRunnable(() -> {
+                messagesStorage.getStorageQueue().postToFrontRunnable(() -> { // MilliyGram: the UI thread waits for it (ANR)
                     currentEncryptedChat = messagesStorage.getEncryptedChat(encId);
                     countDownLatch.countDown();
                 });
@@ -2877,7 +2877,7 @@ public class ChatActivity extends BaseFragment implements
             currentUser = getMessagesController().getUser(currentEncryptedChat.user_id);
             if (currentUser == null) {
                 final CountDownLatch countDownLatch = new CountDownLatch(1);
-                messagesStorage.getStorageQueue().postRunnable(() -> {
+                messagesStorage.getStorageQueue().postToFrontRunnable(() -> { // MilliyGram: the UI thread waits for it (ANR)
                     currentUser = messagesStorage.getUser(currentEncryptedChat.user_id);
                     countDownLatch.countDown();
                 });
@@ -13105,6 +13105,9 @@ public class ChatActivity extends BaseFragment implements
         updateSelectedMessageReactions();
     }
 
+    /** The selection as it was when the forward picker opened (see openForward). */
+    private ArrayList<MessageObject> mgForwardSnapshot;
+
     private void openForward(boolean fromActionBar) {
         // MilliyGram: havola faqat shu ochilish uchun "Havola bilan birga uzatish" tanlangan bo'lsa qo'shiladi
         mgForwardWithLinkActive = mgForwardWithLink;
@@ -13172,6 +13175,22 @@ public class ChatActivity extends BaseFragment implements
         }
         if (selectionReactionsOverlay != null && selectionReactionsOverlay.isVisible()) {
             selectionReactionsOverlay.setHiddenByScroll(true);
+        }
+        // MilliyGram: the chats are picked first and sent with a button, which takes a while; a reload of this chat
+        // meanwhile (a busy group, "difference too long") emptied the selection, and the button then did nothing.
+        mgForwardSnapshot = new ArrayList<>();
+        for (int a = 1; a >= 0; a--) {
+            ArrayList<Integer> ids = new ArrayList<>();
+            for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                ids.add(selectedMessagesIds[a].keyAt(b));
+            }
+            Collections.sort(ids);
+            for (int b = 0; b < ids.size(); b++) {
+                MessageObject mo = selectedMessagesIds[a].get(ids.get(b));
+                if (mo != null) {
+                    mgForwardSnapshot.add(mo);
+                }
+            }
         }
         Bundle args = new Bundle();
         args.putBoolean("onlySelect", true);
@@ -24200,7 +24219,12 @@ public class ChatActivity extends BaseFragment implements
                     mgKeepable.add(mgId);
                 }
             }
-            ArrayList<MessageObject> mgMessageObjects = DeletedMsg.INSTANCE.notify(mgKeepable, messages, dialog_id);
+            // The deletion must be of this chat: channel message ids are counted per channel, so an id deleted in
+            // another chat could match a message shown here and tag it "Deleted".
+            final boolean mgThisChat = ChatObject.isChannel(currentChat)
+                    ? (channelId == -dialog_id || channelId == 0 && mergeDialogId != 0)
+                    : channelId == 0;
+            ArrayList<MessageObject> mgMessageObjects = mgThisChat ? DeletedMsg.INSTANCE.notify(mgKeepable, messages, dialog_id) : new ArrayList<>();
             for (int i = 0; i < mgMessageObjects.size(); i++) {
                 MessageObject old = messagesDict[0].get(mgMessageObjects.get(i).getId());
                 int index = this.messages.indexOf(old);
@@ -24234,8 +24258,17 @@ public class ChatActivity extends BaseFragment implements
                     processDeletedMessages(mgM, channelId, sent, !movedToScheduled);
                 }
             }
-            if (actionBar != null && actionBar.isActionModeShowed() && mgBy == By.Me) {
-                clearSelectionMode();
+            // This app's own delete of selected messages ends the selection; any other delete of this app (auto-delete,
+            // a draft cleaned up, another chat) must not: it closed the selection while the user was still selecting.
+            if (actionBar != null && actionBar.isActionModeShowed() && mgBy == By.Me && mgThisChat) {
+                boolean mgHit = false;
+                for (int i = 0; i < markAsDeletedMessages.size() && !mgHit; i++) {
+                    Integer mid = markAsDeletedMessages.get(i);
+                    mgHit = mid != null && (selectedMessagesIds[0].indexOfKey(mid) >= 0 || selectedMessagesIds[1].indexOfKey(mid) >= 0);
+                }
+                if (mgHit) {
+                    clearSelectionMode();
+                }
             }
             if (movedToScheduled && chatMode != ChatActivity.MODE_SCHEDULED) {
                 getMessagesController().forceNoReload(dialog_id, ChatActivity.MODE_SCHEDULED);
@@ -32017,6 +32050,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        mgForwardSnapshot = null; // the forward picker is closed
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -36873,11 +36907,15 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public boolean didSelectDialogs(DialogsActivity fragment, ArrayList<MessagesStorage.TopicKey> dids, CharSequence message, boolean param, boolean notify, int scheduleDate, int scheduleRepeatPeriod, TopicsFragment topicsFragment) {
-        if ((messagePreviewParams == null && (!fragment.isQuote || replyingMessageObject == null) || fragment.isQuote && replyingMessageObject == null) && forwardingMessage == null && selectedMessagesIds[0].size() == 0 && selectedMessagesIds[1].size() == 0) {
+        final boolean mgUseSnapshot = !fragment.isQuote && forwardingMessage == null && selectedMessagesIds[0].size() == 0 && selectedMessagesIds[1].size() == 0
+                && mgForwardSnapshot != null && !mgForwardSnapshot.isEmpty();
+        if (!mgUseSnapshot && (messagePreviewParams == null && (!fragment.isQuote || replyingMessageObject == null) || fragment.isQuote && replyingMessageObject == null) && forwardingMessage == null && selectedMessagesIds[0].size() == 0 && selectedMessagesIds[1].size() == 0) {
             return false;
         }
         ArrayList<MessageObject> fmessages = new ArrayList<>();
-        if (forwardingMessage != null) {
+        if (mgUseSnapshot) {
+            fmessages.addAll(mgForwardSnapshot);
+        } else if (forwardingMessage != null) {
             if (forwardingMessageGroup != null) {
                 fmessages.addAll(forwardingMessageGroup.messages);
             } else {
@@ -36899,6 +36937,7 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         }
+        mgForwardSnapshot = null; // used once
         for (int j = 0; j < dids.size(); j++) {
             TLRPC.Chat chat = getMessagesController().getChat(-dids.get(j).dialogId);
             if (chat != null) {

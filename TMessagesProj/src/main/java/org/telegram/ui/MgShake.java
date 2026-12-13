@@ -30,6 +30,11 @@ import java.util.List;
 public class MgShake implements SensorEventListener {
 
     private static MgShake instance;
+    /**
+     * Sensor events arrive here, not on the UI thread: on some phones (MIUI) the system makes a binder call for every
+     * event it delivers, so ~16 a second on the UI thread ended in "Input dispatching timed out" (an ANR in Play).
+     */
+    private static android.os.HandlerThread sensorThread;
     private SensorManager sensorManager;
     private long lastShake;
     private int shakeCount;
@@ -48,7 +53,11 @@ public class MgShake implements SensorEventListener {
                 instance.sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
                 Sensor sensor = instance.sensorManager != null ? instance.sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) : null;
                 if (sensor != null) {
-                    instance.sensorManager.registerListener(instance, sensor, SensorManager.SENSOR_DELAY_UI);
+                    if (sensorThread == null) {
+                        sensorThread = new android.os.HandlerThread("mg-shake");
+                        sensorThread.start();
+                    }
+                    instance.sensorManager.registerListener(instance, sensor, SensorManager.SENSOR_DELAY_UI, new android.os.Handler(sensorThread.getLooper()));
                 } else {
                     instance.sensorManager = null;
                 }
@@ -90,7 +99,7 @@ public class MgShake implements SensorEventListener {
         if (shakeCount >= 3 && now - lastTrigger > 2500) {
             lastTrigger = now;
             shakeCount = 0;
-            panic();
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(MgShake::panic);
         }
     }
 

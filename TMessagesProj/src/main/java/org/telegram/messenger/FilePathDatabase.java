@@ -250,7 +250,7 @@ public class FilePathDatabase {
             CountDownLatch syncLatch = new CountDownLatch(1);
             String[] res = new String[1];
 
-            postRunnable(() -> {
+            postToFrontRunnable(() -> { // MilliyGram: someone waits for it
                 ensureDatabaseCreated();
                 if (database != null) {
                     SQLiteCursor cursor = null;
@@ -273,7 +273,16 @@ public class FilePathDatabase {
                 syncLatch.countDown();
             });
             try {
-                syncLatch.await();
+                if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                    // MilliyGram: drawing a message (RichMessageLayout) asked from the UI thread and waited for this
+                    // queue without limit: an ANR when the queue was busy. A short wait; no answer = not known yet
+                    // (not cached, asked again on the next draw).
+                    if (!syncLatch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                        return null;
+                    }
+                } else {
+                    syncLatch.await();
+                }
             } catch (Exception ignore) {
             }
             if (res[0] != null) {
