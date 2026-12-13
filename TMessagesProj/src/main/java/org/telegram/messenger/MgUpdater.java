@@ -265,6 +265,7 @@ public final class MgUpdater {
     private static final String[] WHATS_NEW = {
             "Birinchi chat ochilishidagi qotish va sozlamalardagi sekinlik tuzatildi",
             "Tanishtiruv ekrani yangilandi: dumaloq logotip, shisha uslubi va aniq ikonkalar",
+            "Chat varaqlari yengillashtirildi: sekin telefonlarda chat ravonroq ishlaydi",
             "Ba'zi telefonlarda (masalan, Honor) xabar varaqlari yo'qolib qolishi tuzatildi",
             "Tanlangan belgilar uslubi chatlar ro'yxatida ham ko'rinadi",
             "Chatlar ro'yxati → \"Ekrandagi jildlar soni\": 5–9 ta jild, qolgani surib o'tiladi",

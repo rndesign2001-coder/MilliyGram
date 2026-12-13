@@ -56,21 +56,30 @@ public final class MgChatStyle {
     public static final int SHAPE_SQUARE = 2;
     public static final int SHAPE_NO_TAIL = 3;
     public static final int SHAPE_CLASSIC = 4;
-    public static final int SHAPE_NOTEPAD = 5;
-    public static final int SHAPE_DOUBLE_LINE = 6;
-    public static final int SHAPE_EDGE = 7;
-    public static final int SHAPE_FRAME = 8;
-    public static final int SHAPE_SIDE_LINE = 9;
-    public static final int SHAPE_LEAF = 10;
-    public static final int SHAPE_THOUGHT = 11;
-    public static final int SHAPE_HEART = 12;
-    public static final int SHAPE_CRYSTAL = 13;
-    public static final int SHAPE_WAVE = 14;
-    public static final int SHAPE_GLASS = 15;
-    public static final int SHAPE_COUNT = 16;
+    public static final int SHAPE_DOUBLE_LINE = 5;
+    public static final int SHAPE_FRAME = 6;
+    public static final int SHAPE_LEAF = 7;
+    public static final int SHAPE_THOUGHT = 8;
+    public static final int SHAPE_HEART = 9;
+    public static final int SHAPE_CRYSTAL = 10;
+    public static final int SHAPE_WAVE = 11;
+    public static final int SHAPE_GLASS = 12;
+    public static final int SHAPE_COUNT = 13;
 
     /** Read on every bubble draw, so kept in a field. */
-    public static volatile int shape = clamp(MgConfig.getInt("mg_bubble_shape", SHAPE_TELEGRAM), SHAPE_COUNT);
+    public static volatile int shape = loadShape();
+
+    /** 2.1.5–2.1.8 kept 16 styles under "mg_bubble_shape"; three were removed, the rest moved down. */
+    private static int loadShape() {
+        int v = MgConfig.getInt("mg_bubble_style", -1);
+        if (v < 0) {
+            int[] old = {0, 1, 2, 3, 4, 0, 5, 0, 6, 0, 7, 8, 9, 10, 11, 12};
+            int o = MgConfig.getInt("mg_bubble_shape", 0);
+            v = o >= 0 && o < old.length ? old[o] : 0;
+            MgConfig.setInt("mg_bubble_style", v);
+        }
+        return clamp(v, SHAPE_COUNT);
+    }
 
     private static int clamp(int v, int count) {
         return v < 0 || v >= count ? 0 : v;
@@ -79,9 +88,8 @@ public final class MgChatStyle {
     public static String[] shapeNames() {
         return new String[]{
                 MgLang.t("Telegram"), MgLang.t("Kapsula"), MgLang.t("Burchakli"), MgLang.t("Dumsiz"),
-                MgLang.t("Klassik"), MgLang.t("Bloknot"), MgLang.t("Ikki chiziq"), MgLang.t("Nurli hoshiya"),
-                MgLang.t("Ramka"), MgLang.t("Yon chiziq"), MgLang.t("Barg"), MgLang.t("O'y pufagi"),
-                MgLang.t("Yurakcha"), MgLang.t("Olmos"), MgLang.t("To'lqin"), MgLang.t("Shisha")
+                MgLang.t("Klassik"), MgLang.t("Ikki chiziq"), MgLang.t("Ramka"), MgLang.t("Barg"),
+                MgLang.t("O'y pufagi"), MgLang.t("Yurakcha"), MgLang.t("Olmos"), MgLang.t("To'lqin"), MgLang.t("Shisha")
         };
     }
 
@@ -91,7 +99,7 @@ public final class MgChatStyle {
 
     public static void setShape(int value) {
         value = clamp(value, SHAPE_COUNT);
-        MgConfig.setInt("mg_bubble_shape", value);
+        MgConfig.setInt("mg_bubble_style", value);
         shape = value;
     }
 
@@ -179,43 +187,13 @@ public final class MgChatStyle {
                 }
                 break;
             }
-            case SHAPE_NOTEPAD: {
-                float c = Math.min(dp(9), h / 3f);
-                if (out) {
-                    path.moveTo(body.left, body.top);
-                    path.lineTo(body.right, body.top);
-                    path.lineTo(body.right, body.bottom);
-                    path.lineTo(body.left + c, body.bottom);
-                    path.lineTo(body.left, body.bottom - c);
-                } else {
-                    path.moveTo(body.right, body.top);
-                    path.lineTo(body.left, body.top);
-                    path.lineTo(body.left, body.bottom);
-                    path.lineTo(body.right - c, body.bottom);
-                    path.lineTo(body.right, body.bottom - c);
-                }
-                path.close();
-                // punched holes along the binding edge
-                path.setFillType(Path.FillType.EVEN_ODD);
-                float x = side - dir * dp(5.5f);
-                for (float y = body.top + dp(8); y < body.bottom - dp(5); y += dp(10)) {
-                    path.addCircle(x, y, dp(2), Path.Direction.CW);
-                }
-                break;
-            }
             case SHAPE_DOUBLE_LINE: {
                 float r = Math.min(h / 2f, dp(20));
                 sideRoundRect(path, body, out, topNear ? dp(8) : r, bottomNear ? dp(8) : r, r, r);
                 break;
             }
-            case SHAPE_EDGE:
-                sideRoundRect(path, body, out, topNear ? near : rad, bottomNear ? near : rad, rad, rad);
-                break;
             case SHAPE_FRAME:
                 chamfer(path, body, dp(6));
-                break;
-            case SHAPE_SIDE_LINE:
-                sideRoundRect(path, body, out, dp(2), dp(2), dp(8), dp(8));
                 break;
             case SHAPE_LEAF: {
                 float big = Math.min(h / 2f, dp(20)), small = dp(3);
@@ -287,12 +265,6 @@ public final class MgChatStyle {
         return AndroidUtilities.computePerceivedBrightness(base) > 0.6f ? (darkAlpha << 24) : ((lightAlpha << 24) | 0xffffff);
     }
 
-    /** A stronger shade of the bubble color for rings and bars: lighter on dark bubbles, darker on light ones. */
-    private static int accent(int base) {
-        boolean light = AndroidUtilities.computePerceivedBrightness(base) > 0.6f;
-        return androidx.core.graphics.ColorUtils.blendARGB(base | 0xff000000, light ? 0xff000000 : 0xffffffff, light ? 0.35f : 0.55f);
-    }
-
     public static void drawShadow(Canvas canvas, Path path, int shadowColor) {
         shadowPaint.setColor(shadowColor);
         canvas.save();
@@ -307,28 +279,6 @@ public final class MgChatStyle {
         final float side = out ? body.right : body.left;
         final float dir = out ? 1 : -1;
         switch (style) {
-            case SHAPE_NOTEPAD: {
-                canvas.drawPath(path, p);
-                // the folded corner
-                float c = Math.min(dp(9), body.height() / 3f);
-                float x = out ? body.left : body.right;
-                float d = out ? c : -c;
-                tmpPath.rewind();
-                tmpPath.moveTo(x, body.bottom - c);
-                tmpPath.lineTo(x + d, body.bottom - c);
-                tmpPath.lineTo(x + d, body.bottom);
-                tmpPath.close();
-                decoPaint.setStyle(Paint.Style.FILL);
-                decoPaint.setColor(0x33000000);
-                decoPaint.setAlpha(0x33 * alpha / 255);
-                canvas.drawPath(tmpPath, decoPaint);
-                // the margin line
-                decoPaint.setColor(contrast(base, 0x30, 0x55));
-                decoPaint.setAlpha(decoPaint.getAlpha() * alpha / 255);
-                float mx = side - dir * dp(10);
-                canvas.drawRect(Math.min(mx, mx + dp(1)), body.top, Math.max(mx, mx + dp(1)), body.bottom, decoPaint);
-                break;
-            }
             case SHAPE_DOUBLE_LINE: {
                 canvas.drawPath(path, p);
                 decoPaint.setStyle(Paint.Style.STROKE);
@@ -339,22 +289,6 @@ public final class MgChatStyle {
                 tmpRect.set(body.left + inset, body.top + inset, body.right - inset, body.bottom - inset);
                 float r = Math.max(0, Math.min(body.height() / 2f, dp(20)) - inset);
                 canvas.drawRoundRect(tmpRect, r, r, decoPaint);
-                decoPaint.setStyle(Paint.Style.FILL);
-                break;
-            }
-            case SHAPE_EDGE: {
-                // Solid bubble (the text colors are made for it) with a bright ring and a soft glow around it.
-                canvas.drawPath(path, p);
-                int ring = accent(base);
-                decoPaint.setStyle(Paint.Style.STROKE);
-                decoPaint.setStrokeWidth(dp(4));
-                decoPaint.setColor(ring);
-                decoPaint.setAlpha(60 * alpha / 255);
-                canvas.drawPath(path, decoPaint);
-                decoPaint.setStrokeWidth(dp(1.6f));
-                decoPaint.setColor(ring);
-                decoPaint.setAlpha(alpha);
-                canvas.drawPath(path, decoPaint);
                 decoPaint.setStyle(Paint.Style.FILL);
                 break;
             }
@@ -372,16 +306,6 @@ public final class MgChatStyle {
                 decoPaint.setStyle(Paint.Style.FILL);
                 break;
             }
-            case SHAPE_SIDE_LINE: {
-                canvas.drawPath(path, p);
-                float w = dp(3.5f), in = dp(4), v = Math.min(dp(5), body.height() / 4f);
-                tmpRect.set(out ? body.right - in - w : body.left + in, body.top + v, out ? body.right - in : body.left + in + w, body.bottom - v);
-                decoPaint.setStyle(Paint.Style.FILL);
-                decoPaint.setColor(accent(base));
-                decoPaint.setAlpha(alpha);
-                canvas.drawRoundRect(tmpRect, w / 2f, w / 2f, decoPaint);
-                break;
-            }
             case SHAPE_GLASS: {
                 canvas.drawPath(path, p);
                 if (glossShader == null) {
@@ -397,20 +321,16 @@ public final class MgChatStyle {
                 decoPaint.setColor(0xffffffff);
                 decoPaint.setAlpha(alpha);
                 decoPaint.setShader(glossShader);
-                canvas.save();
-                canvas.clipPath(path);
-                tmpRect.set(body.left, body.top, body.right, body.top + band);
-                canvas.drawRect(tmpRect, decoPaint);
-                // a thin bright rim
+                // the shine fades out below the band, so drawing the bubble's own outline with it needs no clip
+                canvas.drawPath(path, decoPaint);
                 decoPaint.setShader(null);
+                // a thin bright rim
                 decoPaint.setStyle(Paint.Style.STROKE);
                 decoPaint.setStrokeWidth(dp(1));
                 decoPaint.setColor(0x40ffffff);
                 decoPaint.setAlpha(0x40 * alpha / 255);
                 canvas.drawPath(path, decoPaint);
                 decoPaint.setStyle(Paint.Style.FILL);
-                canvas.restore();
-                decoPaint.setShader(null);
                 break;
             }
             default:
