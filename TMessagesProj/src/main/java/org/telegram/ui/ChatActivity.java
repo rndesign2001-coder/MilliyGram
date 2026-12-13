@@ -7312,12 +7312,8 @@ public class ChatActivity extends BaseFragment implements
         glassEngine.addScrolledView(chatListView);
 
         contentView.addView(chatListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        if (MgChatStyle.effect() != MgChatStyle.EFFECT_NONE) { // MilliyGram: background effect over the messages, never takes touches
-            View mgEffect = MgChatStyle.createEffectView(context);
-            mgEffect.setClickable(false);
-            mgEffect.setFocusable(false);
-            contentView.addView(mgEffect, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        }
+        // MilliyGram: background effect over the messages (draws nothing while it is off), never takes touches
+        contentView.addView(MgChatStyle.createEffectView(context), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         chatActivityFadeView = new ChatActivityFadeView(context);
         chatActivityFadeView.setResourcesProvider(themeDelegate);

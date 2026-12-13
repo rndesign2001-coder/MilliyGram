@@ -2051,3 +2051,39 @@ Uzatishda chat tanlangach \"Yuborish\" tugmasi har doim ishlaydi	Кнопка «
 Maxsus uzatish: bir nechta xabarni birdan tahrirlab yuborish, barcha matn/havolalarni almashtirish	Особая пересылка: несколько сообщений сразу, замена всех текстов и ссылок	Custom forward: several messages at once, replace all texts and links
 Matn formatlashda \"Iqtibos\" qo'shildi	В форматирование текста добавлена «Цитата»	"Quote" added to text formatting
 Mavzular: varaq ko'rinishi, belgilar uslubi (••, ■■, ♥♥, ★★) va qor parchalari effekti	Темы: вид пузырей, стиль галочек (••, ■■, ♥♥, ★★) и эффект снежинок	Themes: bubble style, check marks style (••, ■■, ♥♥, ★★) and snowflakes effect
+Klassik	Классика	Classic
+Bloknot	Блокнот	Notepad
+Ikki chiziq	Двойная линия	Double line
+Nurli hoshiya	Светящийся контур	Glowing edge
+Ramka	Рамка	Frame
+Yon chiziq	Боковая линия	Side line
+Barg	Лист	Leaf
+O'y pufagi	Облачко мыслей	Thought bubble
+Yurakcha	Сердечко	Little heart
+Olmos	Алмаз	Crystal
+To'lqin	Волна	Wave
+Kubiklar	Кубики	Cubes
+Chiziqlar	Линии	Lines
+Nuqtalar	Точки	Dots
+Yuraklar	Сердечки	Hearts
+Yulduzlar	Звёзды	Stars
+Halqalar	Кольца	Rings
+Gullar	Цветы	Flowers
+Olmoslar	Ромбы	Diamonds
+Uchqunlar	Искры	Sparkles
+Qalin belgi	Жирная галочка	Bold check
+Panjalar	Лапки	Paws
+Tojlar	Короны	Crowns
+Strelkalar	Стрелки	Arrows
+Tomchilar	Капли	Drops
+Uchar yuraklar	Летящие сердечки	Floating hearts
+Yulduzli osmon	Звёздное небо	Starry sky
+Gul yaproqlari	Лепестки	Petals
+Pufakchalar	Пузырьки	Bubbles
+Konfetti	Конфетти	Confetti
+Yangi profil dizayni	Новый дизайн профиля	New profile design
+Chat sozlamalarida: Orqa fon effekti, Varaq ko'rinishi, Belgilar uslubi — har birini chatda ko'rib tanlash	В настройках чатов: эффект фона, вид пузырей, стиль галочек — выбор с предпросмотром	In chat settings: background effect, bubble style, check marks — pick with a live preview
+16 xil varaq: Kapsula, Bloknot, Nurli hoshiya, Yurakcha, Olmos, Shisha va boshqalar	16 видов пузырей: Капсула, Блокнот, Светящийся контур, Сердечко, Алмаз, Стекло и другие	16 bubble styles: Capsule, Notepad, Glowing edge, Little heart, Crystal, Glass and more
+15 xil belgi: yuraklar, yulduzlar, gullar, panjalar, tojlar va boshqalar	15 видов галочек: сердечки, звёзды, цветы, лапки, короны и другие	15 check mark styles: hearts, stars, flowers, paws, crowns and more
+Effektlar: qor, uchar yuraklar, yulduzli osmon, gul yaproqlari, pufakchalar, konfetti	Эффекты: снег, сердечки, звёздное небо, лепестки, пузырьки, конфетти	Effects: snow, hearts, starry sky, petals, bubbles, confetti
+MilliyGram → Mavzular: \"Yangi profil dizayni\" tugmasi	MilliyGram → Темы: переключатель «Новый дизайн профиля»	MilliyGram → Themes: "New profile design" switch

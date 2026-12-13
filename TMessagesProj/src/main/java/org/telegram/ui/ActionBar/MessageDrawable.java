@@ -59,7 +59,9 @@ public class MessageDrawable extends Drawable {
     private int topY;
     private boolean isTopNear;
     private boolean isBottomNear;
-    private final int[] mgRadii = new int[2];
+    /** MilliyGram bubble style for this drawable only (style pickers); -1 follows the chosen one. */
+    public int mgStyleOverride = -1;
+    private final RectF mgBody = new RectF();
     private boolean botButtonsBottom;
     public boolean themePreview;
 
@@ -323,12 +325,12 @@ public class MessageDrawable extends Drawable {
 
         topY = top - (gradientShader instanceof BitmapShader ? heightOffset : 0);
         isTopNear = topNear;
-        isBottomNear = bottomNear || org.telegram.ui.MgChatStyle.noTail();
+        isBottomNear = bottomNear;
     }
 
     public void setTopBottomNear(boolean topNear, boolean bottomNear) {
         isTopNear = topNear;
-        isBottomNear = bottomNear || org.telegram.ui.MgChatStyle.noTail();
+        isBottomNear = bottomNear;
     }
 
     public int getTopY() {
@@ -476,7 +478,7 @@ public class MessageDrawable extends Drawable {
     }
 
     public Drawable getShadowDrawable() {
-        if (isCrossfadeBackground || isCompact()) {
+        if (isCrossfadeBackground || isCompact() || mgStyle() != 0) {
             return null;
         }
         if (gradientShader == null && !isSelected && crossfadeFromDrawable == null) {
@@ -591,6 +593,11 @@ public class MessageDrawable extends Drawable {
         if (!isOut && isCompact() && !renderingBackgroundCache) {
             return;
         }
+        final int mgStyle = mgStyle();
+        if (mgStyle != 0) {
+            mgDraw(canvas, paintToUse, mgStyle);
+            return;
+        }
         Rect bounds = getBounds();
         if (paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
@@ -616,11 +623,6 @@ public class MessageDrawable extends Drawable {
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
-            if (org.telegram.ui.MgChatStyle.shape != 0) {
-                org.telegram.ui.MgChatStyle.radii(rad, nearRad, bounds, mgRadii);
-                rad = mgRadii[0];
-                nearRad = mgRadii[1];
-            }
         }
         int smallRad = dp(6);
 
@@ -668,6 +670,12 @@ public class MessageDrawable extends Drawable {
     }
 
     public Path makePath(PathDrawParams pathDrawCacheParams) {
+        final int mgStyle = mgStyle();
+        if (mgStyle != 0) {
+            Path p = pathDrawCacheParams != null ? pathDrawCacheParams.path : this.path;
+            mgBuildPath(p, mgStyle);
+            return p;
+        }
         Rect bounds = getBounds();
         int padding = dp(2);
         int rad;
@@ -684,11 +692,6 @@ public class MessageDrawable extends Drawable {
         } else {
             rad = dp(SharedConfig.bubbleRadius);
             nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
-            if (org.telegram.ui.MgChatStyle.shape != 0) {
-                org.telegram.ui.MgChatStyle.radii(rad, nearRad, bounds, mgRadii);
-                rad = mgRadii[0];
-                nearRad = mgRadii[1];
-            }
         }
         int smallRad = dp(6);
         int top = Math.max(bounds.top, 0);
@@ -901,17 +904,67 @@ public class MessageDrawable extends Drawable {
         this.resourcesProvider = resourcesProvider;
     }
 
+    // ---------------------------------------------------------------- MilliyGram bubble styles
+
+    /** The MilliyGram bubble style this drawable draws with; 0 is Telegram's own drawing. */
+    private int mgStyle() {
+        if (currentType == TYPE_PREVIEW || overrideRoundRadius != 0 || overrideRounding > 0 || isOut && isCompact()) {
+            return 0;
+        }
+        return mgStyleOverride >= 0 ? mgStyleOverride : org.telegram.ui.MgChatStyle.shape;
+    }
+
+    private void mgBuildPath(Path target, int style) {
+        Rect b = getBounds();
+        int padding = dp(2);
+        boolean media = currentType == TYPE_MEDIA;
+        float l = b.left + padding, r = b.right - padding;
+        if (!media) {
+            if (isOut) {
+                r = b.right - dp(8);
+            } else {
+                l = b.left + dp(8);
+            }
+        }
+        mgBody.set(l, b.top + padding, r, b.bottom - padding);
+        boolean tail = !media && !isBottomNear && !botButtonsBottom;
+        org.telegram.ui.MgChatStyle.buildPath(target, mgBody, isOut, isTopNear, isBottomNear || botButtonsBottom, tail, style, dp(SharedConfig.bubbleRadius));
+    }
+
+    private void mgDraw(Canvas canvas, Paint paintToUse, int style) {
+        Paint p = paintToUse == null ? paint : paintToUse;
+        if (paintToUse == null && gradientShader != null) {
+            matrix.reset();
+            applyMatrixScale();
+            matrix.postTranslate(0, -topY);
+            gradientShader.setLocalMatrix(matrix);
+        }
+        mgBuildPath(path, style);
+        if (paintToUse != null) {
+            canvas.drawPath(path, p);
+            return;
+        }
+        int base = gradientShader != null ? getColor(isOut ? Theme.key_chat_outBubble : Theme.key_chat_inBubble) : p.getColor();
+        if (shadow && gradientShader == null && !isSelected && !isCrossfadeBackground) {
+            org.telegram.ui.MgChatStyle.drawShadow(canvas, path, getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow));
+        }
+        boolean tail = currentType != TYPE_MEDIA && !isBottomNear && !botButtonsBottom;
+        org.telegram.ui.MgChatStyle.drawBubble(canvas, path, mgBody, p, base, isOut, tail, style);
+        if (gradientShader != null && isSelected) {
+            int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
+            selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
+            canvas.drawPath(path, selectedPaint);
+        }
+    }
+
     public static class PathDrawParams {
         Path path = new Path();
         Rect lastRect = new Rect();
         boolean lastDrawFullTop;
         boolean lastDrawFullBottom;
-        int mgLastShape;
 
         public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop) {
-            boolean mgShapeChanged = mgLastShape != org.telegram.ui.MgChatStyle.shapeVersion;
-            mgLastShape = org.telegram.ui.MgChatStyle.shapeVersion;
-            boolean invalidate = mgShapeChanged || lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || !drawFullTop || !drawFullBottom;
+            boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || !drawFullTop || !drawFullBottom;
             lastDrawFullTop = drawFullTop;
             lastDrawFullBottom = drawFullBottom;
             lastRect.set(bounds);

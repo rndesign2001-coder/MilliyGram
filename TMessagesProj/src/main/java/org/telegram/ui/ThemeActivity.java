@@ -176,6 +176,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int settings2Row;
     @Keep
     private int changeUserColor;
+    private int mgEffectRow = -1;
+    private int mgBubbleRow = -1;
+    private int mgCheckRow = -1;
 
     private int contactsReimportRow;
     private int contactsSortRow;
@@ -689,6 +692,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         textSizeRow = -1;
         backgroundRow = -1;
         changeUserColor = -1;
+        mgEffectRow = -1;
+        mgBubbleRow = -1;
+        mgCheckRow = -1;
         settingsRow = -1;
         directShareRow = -1;
         sensitiveContentRow = -1;
@@ -765,6 +771,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             textSizeRow = rowCount++;
             backgroundRow = rowCount++;
             changeUserColor = rowCount++;
+            mgEffectRow = rowCount++; // MilliyGram chat looks
+            mgBubbleRow = rowCount++;
+            mgCheckRow = rowCount++;
             newThemeInfoRow = rowCount++;
             themeHeaderRow = rowCount++;
 
@@ -1230,6 +1239,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
+            } else if (position == mgEffectRow) {
+                presentFragment(new MgStylePickerActivity(MgStylePickerActivity.MODE_EFFECT));
+            } else if (position == mgBubbleRow) {
+                presentFragment(new MgStylePickerActivity(MgStylePickerActivity.MODE_BUBBLE));
+            } else if (position == mgCheckRow) {
+                presentFragment(new MgStylePickerActivity(MgStylePickerActivity.MODE_CHECK));
             } else if (position == sendByEnterRow) {
                 SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                 boolean send = preferences.getBoolean("send_by_enter", false);
@@ -1654,6 +1669,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         super.onResume();
         if (listAdapter != null) {
             updateRows(true);
+            if (mgEffectRow >= 0) {
+                listAdapter.notifyItemRangeChanged(mgEffectRow, 3);
+            }
         }
     }
 
@@ -2771,7 +2789,17 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 case TYPE_TEXT_PREFERENCE: {
                     TextCell cell = (TextCell) holder.itemView;
                     cell.heightDp = 48;
-                    if (position == backgroundRow) {
+                    if (position == mgEffectRow || position == mgBubbleRow || position == mgCheckRow) {
+                        cell.setSubtitle(null);
+                        cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
+                        if (position == mgEffectRow) {
+                            cell.setTextAndValueAndIcon(org.telegram.messenger.MgLang.t("Orqa fon effekti"), MgChatStyle.effectName(), R.drawable.msg2_animations, true);
+                        } else if (position == mgBubbleRow) {
+                            cell.setTextAndValueAndIcon(org.telegram.messenger.MgLang.t("Varaq ko'rinishi"), MgChatStyle.shapeName(), R.drawable.msg_msgbubble3, true);
+                        } else {
+                            cell.setTextAndValueAndIcon(org.telegram.messenger.MgLang.t("Belgilar uslubi"), MgChatStyle.checkName(), R.drawable.msg_markread, false);
+                        }
+                    } else if (position == backgroundRow) {
                         cell.setSubtitle(null);
                         cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
                         cell.setTextAndIcon(getString(R.string.ChangeChatBackground), R.drawable.msg_background, changeUserColor >= 0);
@@ -2878,6 +2906,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_THEME_ACCENT_LIST;
             } else if (position == bubbleRadiusRow) {
                 return TYPE_BUBBLE_RADIUS;
+            } else if (position == mgEffectRow || position == mgBubbleRow || position == mgCheckRow) {
+                return TYPE_TEXT_PREFERENCE;
             } else if (position == backgroundRow || position == editThemeRow || position == createNewThemeRow ||
                         position == liteModeRow || position == stickersRow || position == speechRow) {
                 return TYPE_TEXT_PREFERENCE;
