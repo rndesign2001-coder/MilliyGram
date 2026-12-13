@@ -263,6 +263,7 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Ulashish oynasida jildlar, Iqtibos/Sarlavha, hammasini tanlash va ro'yxat ko'rinishi",
             "Birinchi chat ochilishidagi qotish va sozlamalardagi sekinlik tuzatildi",
             "Tanishtiruv ekrani yangilandi: dumaloq logotip, shisha uslubi va aniq ikonkalar",
             "Chat varaqlari yengillashtirildi: sekin telefonlarda chat ravonroq ishlaydi",

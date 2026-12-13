@@ -7014,6 +7014,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     // ===== MilliyGram: jildlar =====
 
     private int mgFolderIcon(MessagesController.DialogFilter filter) {
+        return mgFolderIcon(currentAccount, filter);
+    }
+
+    /** The icon of a folder tab (also used by the share sheet's folder row). */
+    public static int mgFolderIcon(int currentAccount, MessagesController.DialogFilter filter) {
         if (filter != null) {
             String custom = org.telegram.messenger.MgLocalFolders.getIconKey(currentAccount, filter);
             if (custom != null) {

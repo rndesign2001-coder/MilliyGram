@@ -68,6 +68,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.messenger.AccountInstance;
+import org.telegram.tgnet.tl.TL_account;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -169,6 +170,18 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
     private ShareSearchAdapter searchAdapter;
     protected ArrayList<MessageObject> sendingMessageObjects;
     private String[] sendingText = new String[2];
+    // MilliyGram: folder row, quote/caption switches and the ⋮ menu of the share sheet
+    private int mgTabsDp;
+    private MessagesController.DialogFilter mgFilter;
+    private boolean mgListMode = org.telegram.messenger.MgConfig.getBool("share_list_mode", false);
+    private boolean mgNoLinkPreview;
+    private boolean mgHideCaption;
+    private LinearLayout mgTabsRow;
+    private Switch mgQuoteSwitch, mgCaptionSwitch;
+
+    private int mgHeaderDp() {
+        return (darkTheme && linkToCopy[1] != null ? 111 : 58) + mgTabsDp;
+    }
     private int hasPoll;
     private StickerEmptyView searchEmptyView;
     private Drawable shadowDrawable;
@@ -658,7 +671,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 int availableHeight = totalHeight - getPaddingTop();
 
                 int size = Math.max(searchAdapter.getItemCount(), listAdapter.getItemCount() - 1);
-                int contentSize = dp(103) + dp(48) + Math.max(2, (int) Math.ceil(size / 4.0f)) * dp(103) + backgroundPaddingTop;
+                int contentSize = dp(103) + dp(48) + dp(mgTabsDp) + (mgListMode ? Math.max(4, size) * dp(62) : Math.max(2, (int) Math.ceil(size / 4.0f)) * dp(103)) + backgroundPaddingTop;
                 if (topicsGridView.getVisibility() != View.GONE) {
                     int topicsSize = dp(103) + dp(48) + Math.max(2, (int) Math.ceil((shareTopicsAdapter.getItemCount() - 1) / 4.0f)) * dp(103) + backgroundPaddingTop;
                     if (topicsSize > contentSize) {
@@ -964,6 +977,12 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         containerView.setClipChildren(false);
         containerView.setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, systemInsets.bottom);
 
+        try {
+            ArrayList<MessagesController.DialogFilter> mgFilters = MessagesController.getInstance(currentAccount).getDialogFilters();
+            mgTabsDp = mgFilters != null && mgFilters.size() > 1 ? 46 : 0;
+        } catch (Throwable e) {
+            mgTabsDp = 0;
+        }
         frameLayout = new FrameLayout(context);
         frameLayout.setBackground(new Drawable() {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1058,7 +1077,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             AndroidUtilities.showKeyboard(searchView.editText);
         });
 
-        frameLayout.addView(searchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM | Gravity.LEFT, 11, 7, 11, 11));
+        final int mgRightExtra = 36 + (sendingMessageObjects != null ? 112 : 0);
+        frameLayout.addView(searchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM | Gravity.LEFT, 11, 7, 11 + mgRightExtra, 11 + mgTabsDp));
+        mgCreateHeaderViews(context);
         topicsBackActionBar = new ActionBar(context);
         topicsBackActionBar.setOccupyStatusBar(false);
         topicsBackActionBar.setBackButtonImage(R.drawable.ic_ab_back);
@@ -1073,7 +1094,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             }
         });
         topicsBackActionBar.setVisibility(View.GONE);
-        frameLayout.addView(topicsBackActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 58, Gravity.BOTTOM | Gravity.LEFT));
+        frameLayout.addView(topicsBackActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 58, Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, mgTabsDp));
 
         topicsGridView = new RecyclerListView(context, resourcesProvider);
         topicsGridView.setLayoutManager(topicsLayoutManager = new GridLayoutManager(context, 4));
@@ -1135,14 +1156,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= dp(darkTheme && linkToCopy[1] != null ? 111 : 58) + systemInsets.top;
+                return y >= dp(mgHeaderDp()) + systemInsets.top;
             }
 
             @Override
             public void draw(Canvas canvas) {
                 if (topicsGridView.getVisibility() != View.GONE) {
                     canvas.save();
-                    canvas.clipRect(0, scrollOffsetY + dp(darkTheme && linkToCopy[1] != null ? 111 : 58), getWidth(), getHeight());
+                    canvas.clipRect(0, scrollOffsetY + dp(mgHeaderDp()), getWidth(), getHeight());
                 }
                 super.draw(canvas);
                 if (topicsGridView.getVisibility() != View.GONE) {
@@ -1154,7 +1175,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         gridView.setItemSelectorColorProvider(i -> 0);
         gridView.setPadding(0, 0, 0, dp(48));
         gridView.setClipToPadding(false);
-        gridView.setLayoutManager(layoutManager = new GridLayoutManager(getContext(), 4));
+        gridView.setLayoutManager(layoutManager = new GridLayoutManager(getContext(), mgListMode ? 1 : 4));
 
         iBlur3Capture = (canvas, position) -> Blur3Utils.captureRelativeParent(gridView, canvas, position, gridView, containerView);
 
@@ -1215,14 +1236,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= dp(darkTheme && linkToCopy[1] != null ? 111 : 58) + systemInsets.top;
+                return y >= dp(mgHeaderDp()) + systemInsets.top;
             }
 
             @Override
             public void draw(Canvas canvas) {
                 if (topicsGridView.getVisibility() != View.GONE) {
                     canvas.save();
-                    canvas.clipRect(0, scrollOffsetY + dp(darkTheme && linkToCopy[1] != null ? 111 : 58), getWidth(), getHeight());
+                    canvas.clipRect(0, scrollOffsetY + dp(mgHeaderDp()), getWidth(), getHeight());
                 }
                 super.draw(canvas);
                 if (topicsGridView.getVisibility() != View.GONE) {
@@ -1314,14 +1335,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         containerView.addView(bottomFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 300, Gravity.BOTTOM));
 
         FrameLayout.LayoutParams frameLayoutParams = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.TOP | Gravity.LEFT);
-        frameLayoutParams.topMargin = dp(darkTheme && linkToCopy[1] != null ? 111 : 58);
+        frameLayoutParams.topMargin = dp(mgHeaderDp());
         shadow[0] = new View(context);
         ThemeBind.backgroundColor(shadow[0], Theme.key_dialogShadowLine, resourcesProvider);
         shadow[0].setAlpha(0.0f);
         shadow[0].setTag(1);
         containerView.addView(shadow[0], frameLayoutParams);
 
-        containerView.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, darkTheme && linkToCopy[1] != null ? 111 : 58, Gravity.LEFT | Gravity.TOP));
+        containerView.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, mgHeaderDp(), Gravity.LEFT | Gravity.TOP));
 
         frameLayoutParams = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.BOTTOM | Gravity.LEFT);
         frameLayoutParams.bottomMargin = dp(48);
@@ -1914,6 +1935,198 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
     }
 
     private int shiftDp = 4;
+    // ---------------------------------------------------------------- MilliyGram header (folders, switches, menu)
+
+    private void mgCreateHeaderViews(Context context) {
+        ImageView menu = new ImageView(context);
+        menu.setImageResource(R.drawable.ic_ab_other);
+        menu.setScaleType(ImageView.ScaleType.CENTER);
+        menu.setColorFilter(new android.graphics.PorterDuffColorFilter(getThemedColor(Theme.key_dialogTextGray2), android.graphics.PorterDuff.Mode.SRC_IN));
+        menu.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP));
+        menu.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
+        menu.setOnClickListener(v -> mgShowMenu(menu));
+        frameLayout.addView(menu, LayoutHelper.createFrame(40, 40, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 6, 11 + mgTabsDp));
+
+        if (sendingMessageObjects != null) {
+            LinearLayout switches = new LinearLayout(context);
+            switches.setOrientation(LinearLayout.HORIZONTAL);
+            mgQuoteSwitch = mgAddSwitch(context, switches, org.telegram.messenger.MgLang.t("IQTIBOS"), showSendersName, on -> {
+                showSendersName = on;
+                if (on && mgHideCaption) {
+                    // the server strips captions only together with the sender's name
+                    mgHideCaption = false;
+                    if (mgCaptionSwitch != null) {
+                        mgCaptionSwitch.setChecked(true, true);
+                    }
+                }
+            });
+            mgCaptionSwitch = mgAddSwitch(context, switches, org.telegram.messenger.MgLang.t("SARLAVHA"), !mgHideCaption, on -> {
+                mgHideCaption = !on;
+                if (!on && showSendersName) {
+                    showSendersName = false;
+                    if (mgQuoteSwitch != null) {
+                        mgQuoteSwitch.setChecked(false, true);
+                    }
+                }
+            });
+            frameLayout.addView(switches, LayoutHelper.createFrame(112, 44, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 44, 9 + mgTabsDp));
+        }
+
+        if (mgTabsDp > 0) {
+            android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(context);
+            scroll.setHorizontalScrollBarEnabled(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(dp(18));
+            bg.setStroke(Math.max(1, dp(1)), Theme.multAlpha(getThemedColor(Theme.key_dialogTextGray2), 0.25f));
+            scroll.setBackground(bg);
+            mgTabsRow = new LinearLayout(context);
+            mgTabsRow.setOrientation(LinearLayout.HORIZONTAL);
+            mgTabsRow.setPadding(dp(4), 0, dp(4), 0);
+            scroll.addView(mgTabsRow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            ArrayList<MessagesController.DialogFilter> filters = MessagesController.getInstance(currentAccount).getDialogFilters();
+            for (int i = 0; i < filters.size(); i++) {
+                final MessagesController.DialogFilter f = filters.get(i);
+                if (!f.isDefault() && org.telegram.messenger.MgLocalFolders.isTabHidden(currentAccount, f.id)) {
+                    continue;
+                }
+                ImageView tab = new ImageView(context);
+                tab.setScaleType(ImageView.ScaleType.CENTER);
+                tab.setImageResource(org.telegram.ui.DialogsActivity.mgFolderIcon(currentAccount, f));
+                tab.setTag(f.isDefault() ? null : f);
+                tab.setContentDescription(f.isDefault() ? LocaleController.getString(R.string.FilterAllChats) : f.name);
+                tab.setOnClickListener(v -> {
+                    mgFilter = f.isDefault() ? null : f;
+                    mgUpdateTabs();
+                    listAdapter.fetchDialogs();
+                    layoutManager.scrollToPositionWithOffset(0, 0);
+                    containerView.requestLayout();
+                });
+                mgTabsRow.addView(tab, LayoutHelper.createLinear(46, 34, Gravity.CENTER_VERTICAL, 1, 0, 1, 0));
+            }
+            mgUpdateTabs();
+            frameLayout.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.BOTTOM | Gravity.LEFT, 11, 0, 11, 6));
+        }
+    }
+
+    private Switch mgAddSwitch(Context context, LinearLayout parent, String label, boolean checked, org.telegram.messenger.Utilities.Callback<Boolean> onChange) {
+        LinearLayout col = new LinearLayout(context);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView tv = new TextView(context);
+        tv.setText(label);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9);
+        tv.setTypeface(AndroidUtilities.bold());
+        tv.setTextColor(getThemedColor(Theme.key_dialogTextGray2));
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(tv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        Switch sw = new Switch(context, resourcesProvider);
+        sw.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
+        sw.setChecked(checked, false);
+        col.addView(sw, LayoutHelper.createLinear(37, 22, Gravity.CENTER_HORIZONTAL, 0, 3, 0, 0));
+        col.setOnClickListener(v -> {
+            boolean on = !sw.isChecked();
+            sw.setChecked(on, true);
+            onChange.run(on);
+        });
+        parent.addView(col, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+        return sw;
+    }
+
+    private void mgUpdateTabs() {
+        if (mgTabsRow == null) {
+            return;
+        }
+        int accent = getThemedColor(Theme.key_dialogRoundCheckBox);
+        int gray = getThemedColor(Theme.key_dialogTextGray2);
+        for (int i = 0; i < mgTabsRow.getChildCount(); i++) {
+            ImageView tab = (ImageView) mgTabsRow.getChildAt(i);
+            boolean selected = tab.getTag() == mgFilter;
+            tab.setColorFilter(new android.graphics.PorterDuffColorFilter(selected ? accent : gray, android.graphics.PorterDuff.Mode.SRC_IN));
+            if (selected) {
+                android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+                pill.setCornerRadius(dp(15));
+                pill.setColor(Theme.multAlpha(accent, 0.15f));
+                tab.setBackground(pill);
+            } else {
+                tab.setBackground(null);
+            }
+        }
+    }
+
+    private boolean mgAllSelected() {
+        boolean any = false;
+        for (TLRPC.Dialog d : listAdapter.dialogs) {
+            if (!mgSelectable(d)) {
+                continue;
+            }
+            any = true;
+            if (selectedDialogs.indexOfKey(d.id) < 0) {
+                return false;
+            }
+        }
+        return any;
+    }
+
+    /** "Select all" takes plain chats only: forums need a topic, a story or a blocked user need their own choice. */
+    private boolean mgSelectable(TLRPC.Dialog d) {
+        if (d == null || d.id == Long.MAX_VALUE) {
+            return false;
+        }
+        if (d.id < 0) {
+            TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-d.id);
+            return chat != null && !ChatObject.isForum(chat) && !ChatObject.isMonoForum(chat)
+                    && MessagesController.getInstance(currentAccount).getSendPaidMessagesStars(d.id) <= 0;
+        }
+        TL_account.RequirementToContact r = MessagesController.getInstance(currentAccount).isUserContactBlocked(d.id);
+        return !DialogObject.isPremiumBlocked(r) && DialogObject.getMessagesStarsPrice(r) <= 0;
+    }
+
+    private void mgSelectAll(boolean select) {
+        if (select) {
+            for (TLRPC.Dialog d : listAdapter.dialogs) {
+                if (mgSelectable(d) && selectedDialogs.indexOfKey(d.id) < 0) {
+                    selectedDialogs.put(d.id, d);
+                }
+            }
+        } else {
+            for (TLRPC.Dialog d : listAdapter.dialogs) {
+                if (d != null && selectedDialogs.indexOfKey(d.id) >= 0) {
+                    selectedDialogs.remove(d.id);
+                    selectedDialogTopics.remove(d);
+                }
+            }
+        }
+        for (int i = 0; i < gridView.getChildCount(); i++) {
+            View child = gridView.getChildAt(i);
+            if (child instanceof ShareDialogCell) {
+                ShareDialogCell cell = (ShareDialogCell) child;
+                cell.setChecked(selectedDialogs.indexOfKey(cell.getCurrentDialog()) >= 0, true);
+            }
+        }
+        updateSelectedCount(2);
+    }
+
+    private void mgShowMenu(View anchor) {
+        final boolean all = mgAllSelected();
+        ItemOptions o = ItemOptions.makeOptions(containerView, resourcesProvider, anchor);
+        o.addChecked(all, org.telegram.messenger.MgLang.t("Hammasini tanlash"), () -> mgSelectAll(!all));
+        if (sendingMessageObjects == null && (sendingText[0] != null || sendingText[1] != null)) {
+            o.addChecked(mgNoLinkPreview, org.telegram.messenger.MgLang.t("Havola tasvirini o'chirish"), () -> mgNoLinkPreview = !mgNoLinkPreview);
+        }
+        o.addGap();
+        o.add(mgListMode ? R.drawable.msg_media : R.drawable.msg_list,
+                mgListMode ? org.telegram.messenger.MgLang.t("To'r sifatida ko'rsatish") : org.telegram.messenger.MgLang.t("Ro'yxat sifatida ko'rsatish"), () -> {
+                    mgListMode = !mgListMode;
+                    org.telegram.messenger.MgConfig.setBool("share_list_mode", mgListMode);
+                    layoutManager.setSpanCount(mgListMode ? 1 : 4);
+                    listAdapter.notifyDataSetChanged();
+                    containerView.requestLayout();
+                });
+        o.show();
+    }
+
     private void selectDialog(View cell, TLRPC.Dialog dialog) {
         if (dialog instanceof ShareDialogsAdapter.MyStoryDialog) {
             onShareStory(cell);
@@ -2479,7 +2692,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                         params.monoForumPeer = monoForumPeerId;
                         SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
                     }
-                    result = SendMessagesHelper.getInstance(currentAccount).sendMessage(sendingMessageObjects, key, !showSendersName,false, withSound, 0, 0, replyTopMsg, video_timestamp, price == null ? 0 : price, monoForumPeerId, null);
+                    result = SendMessagesHelper.getInstance(currentAccount).sendMessage(sendingMessageObjects, key, !showSendersName, mgHideCaption, withSound, 0, 0, replyTopMsg, video_timestamp, price == null ? 0 : price, monoForumPeerId, null);
                     if (result != 0) {
                         removeKeys.add(key);
                     }
@@ -2552,7 +2765,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                             params.monoForumPeer = monoForumPeerId;
                             SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
                         }
-                        SendMessagesHelper.SendMessageParams params2 = SendMessagesHelper.SendMessageParams.of(sendingText[num], key, replyTopMsg, replyTopMsg, null, true, null, null, null, withSound, 0, 0, null, false);
+                        SendMessagesHelper.SendMessageParams params2 = SendMessagesHelper.SendMessageParams.of(sendingText[num], key, replyTopMsg, replyTopMsg, null, !mgNoLinkPreview, null, null, null, withSound, 0, 0, null, false);
                         params2.payStars = price == null ? 0 : price;
                         params2.monoForumPeer = monoForumPeerId;
                         SendMessagesHelper.getInstance(currentAccount).sendMessage(params2);
@@ -2892,7 +3105,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 dialogs.add(d);
                 dialogsMap.put(d.id, d);
             }
-            if (!MessagesController.getInstance(currentAccount).dialogsForward.isEmpty()) {
+            if (mgFilter == null && !MessagesController.getInstance(currentAccount).dialogsForward.isEmpty()) {
                 TLRPC.Dialog dialog = MessagesController.getInstance(currentAccount).dialogsForward.get(0);
                 dialogs.add(dialog);
                 dialogsMap.put(dialog.id, dialog);
@@ -2909,6 +3122,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 }
                 if (org.telegram.messenger.MgConfig.isDialogHidden(currentAccount, dialog.id)) {
                     continue; // MilliyGram: yashirin chatlar ulashish oynasida ko'rinmaydi
+                }
+                if (mgFilter != null && !mgFilter.includesDialog(AccountInstance.getInstance(currentAccount), dialog.id, dialog)) {
+                    continue; // MilliyGram: the chosen folder only
                 }
                 if (!DialogObject.isEncryptedDialog(dialog.id)) {
                     if (DialogObject.isUserDialog(dialog.id)) {
@@ -2978,8 +3194,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             View view;
             switch (viewType) {
-                case 0: {
-                    view = new ShareDialogCell(context, ShareDialogCell.TYPE_SHARE, resourcesProvider) {
+                case 0:
+                case 2: {
+                    view = new ShareDialogCell(context, viewType == 2 ? ShareDialogCell.TYPE_MG_LIST : ShareDialogCell.TYPE_SHARE, resourcesProvider) {
                         @Override
                         protected String repostToCustomName() {
                             if (includeStoryFromMessage) {
@@ -2988,13 +3205,13 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                             return super.repostToCustomName();
                         }
                     };
-                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(100)));
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(viewType == 2 ? 62 : 100)));
                     break;
                 }
                 case 1:
                 default: {
                     view = new View(context);
-                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(darkTheme && linkToCopy[1] != null ? 109 : 56)));
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(mgHeaderDp() - 2)));
                     break;
                 }
             }
@@ -3003,7 +3220,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
-            if (holder.getItemViewType() == 0) {
+            if (holder.getItemViewType() == 0 || holder.getItemViewType() == 2) {
                 ShareDialogCell cell = (ShareDialogCell) holder.itemView;
                 TLRPC.Dialog dialog = getItem(position);
                 if (dialog == null) return;
@@ -3018,7 +3235,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             if (position == 0) {
                 return 1;
             }
-            return 0;
+            return mgListMode ? 2 : 0;
         }
     }
 
@@ -3558,7 +3775,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 default:
                 case 1: {
                     view = new View(context);
-                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(darkTheme && linkToCopy[1] != null ? 109 : 56)));
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(mgHeaderDp() - 2)));
                     break;
                 }
                 case 2: {

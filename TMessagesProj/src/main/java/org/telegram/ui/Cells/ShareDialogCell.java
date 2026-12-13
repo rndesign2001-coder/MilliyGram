@@ -94,6 +94,8 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
 
     public static final int TYPE_SHARE = 0;
     public static final int TYPE_CREATE = 2;
+    /** MilliyGram: a list row (avatar on the left, the name beside it) for the share sheet's list view */
+    public static final int TYPE_MG_LIST = 5;
 
     private final AnimatedFloat premiumBlockedT = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
     private boolean premiumBlocked;
@@ -129,7 +131,9 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
 
         imageView = new BackupImageView(context);
         imageView.setRoundRadius(dp(28));
-        if (type == TYPE_CREATE) {
+        if (type == TYPE_MG_LIST) {
+            addView(imageView, LayoutHelper.createFrame(46, 46, Gravity.LEFT | Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
+        } else if (type == TYPE_CREATE) {
             addView(imageView, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 7, 0, 0));
         } else {
             addView(imageView, LayoutHelper.createFrame(56, 56, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 7, 0, 0));
@@ -149,6 +153,14 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
         nameTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         nameTextView.setLines(2);
         nameTextView.setEllipsize(TextUtils.TruncateAt.END);
+        if (type == TYPE_MG_LIST) {
+            nameTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            nameTextView.setMaxLines(1);
+            nameTextView.setLines(1);
+            nameTextView.setSingleLine(true);
+            nameTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 76, 0, 16, 0));
+        } else
         addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 6, currentType == TYPE_CREATE ? 58 : 66, 6, 0));
 
         topicTextView = new SimpleTextView(context);
@@ -157,6 +169,11 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
         topicTextView.setMaxLines(2);
         topicTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         topicTextView.setAlignment(Layout.Alignment.ALIGN_CENTER);
+        if (type == TYPE_MG_LIST) {
+            topicTextView.setGravity(Gravity.LEFT | Gravity.TOP);
+            topicTextView.setAlignment(Layout.Alignment.ALIGN_NORMAL);
+            addView(topicTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 76, 0, 16, 6));
+        } else
         addView(topicTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 6, currentType == TYPE_CREATE ? 58 : 66, 6, 0));
 
         checkBox = new CheckBox2(context, 21, resourcesProvider);
@@ -169,6 +186,9 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
             imageView.setScaleY(scale);
             invalidate();
         });
+        if (type == TYPE_MG_LIST) {
+            addView(checkBox, LayoutHelper.createFrame(24, 24, Gravity.LEFT | Gravity.CENTER_VERTICAL, 44, 15, 0, 0));
+        } else
         addView(checkBox, LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 19, currentType == TYPE_CREATE ? -40 : 42, 0, 0));
 
         ThemeBind.selectorBackground(this, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), dp(2), dp(2)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
@@ -202,7 +222,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(currentType == TYPE_CREATE ? 95 : 103), MeasureSpec.EXACTLY));
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(currentType == TYPE_MG_LIST ? 62 : currentType == TYPE_CREATE ? 95 : 103), MeasureSpec.EXACTLY));
     }
 
     protected String repostToCustomName() {
@@ -262,7 +282,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
                 nameTextView.setText(userName);
                 imageView.setForUserOrChat(user, avatarDrawable);
             }
-            imageView.setRoundRadius(dp(28));
+            imageView.setRoundRadius(dp(currentType == TYPE_MG_LIST ? 23 : 28));
         } else {
             user = null;
             premiumBlocked = false;
@@ -287,7 +307,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
                 avatarDrawable.setInfo(currentAccount, chat);
                 imageView.setForUserOrChat(chat, avatarDrawable);
             }
-            imageView.setRoundRadius(chat != null && (chat.forum || chat.monoforum)? dp(16) : dp(28));
+            imageView.setRoundRadius(chat != null && (chat.forum || chat.monoforum)? dp(16) : dp(currentType == TYPE_MG_LIST ? 23 : 28));
         }
         currentDialog = uid;
         checkBox.setChecked(checked, false);
@@ -471,7 +491,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
         int cy = imageView.getTop() + imageView.getMeasuredHeight() / 2;
         Theme.checkboxSquare_checkPaint.setColor(getThemedColor(Theme.key_dialogRoundCheckBox));
         Theme.checkboxSquare_checkPaint.setAlpha((int) (checkBox.getProgress() * 255));
-        int radius = dp(currentType == TYPE_CREATE ? 24 : 28);
+        int radius = dp(currentType == TYPE_MG_LIST ? 23 : currentType == TYPE_CREATE ? 24 : 28);
         AndroidUtilities.rectTmp.set(cx - radius, cy - radius, cx + radius, cy + radius);
         canvas.drawRoundRect(AndroidUtilities.rectTmp, imageView.getRoundRadius()[0], imageView.getRoundRadius()[0], Theme.checkboxSquare_checkPaint);
         super.onDraw(canvas);
