@@ -1,12 +1,11 @@
 name: Mapping'ni olish
 
 # APK yig'ilishidagi R8 mapping artefaktini ci-mapping-apk branch'iga yozadi (qotish loglarini ochish uchun).
+# Ishga tushirish: .github/mapping-request.txt ga run id'larni (har qatorda bittadan) yozib push qilinadi.
 on:
-  workflow_dispatch:
-    inputs:
-      run_id:
-        description: "APK yig'ilishining run id raqami"
-        required: true
+  push:
+    paths:
+      - .github/mapping-request.txt
 
 permissions:
   contents: write
@@ -16,12 +15,18 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          run-id: ${{ inputs.run_id }}
-          github-token: ${{ github.token }}
-          pattern: mapping-*
-          path: maps
+          sparse-checkout: .github
+      - name: Artefaktlarni yuklab olish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p maps
+          for id in $(grep -o '[0-9]\+' .github/mapping-request.txt); do
+            gh run download "$id" -R "${{ github.repository }}" -p 'mapping-*' -D "maps" || echo "run $id: mapping topilmadi"
+          done
+          ls -R maps | head
       - name: Branch'ga yozish
         run: |
           mkdir -p /tmp/out && cd /tmp/out
@@ -33,5 +38,5 @@ jobs:
           ls -la
           git init -q && git checkout -q -b ci-mapping-apk
           git -c user.name=ci -c user.email=ci@localhost add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -q -m "mapping run ${{ inputs.run_id }}"
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "mapping"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-mapping-apk
