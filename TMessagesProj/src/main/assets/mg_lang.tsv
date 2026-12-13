@@ -2004,3 +2004,30 @@ Umumiy sozlamalar	Общие настройки	All settings
 Barcha sozlamalar bitta ro'yxatda	Все настройки в одном списке	Every setting in one list
 MilliyGram sozlamalarida \"Umumiy sozlamalar\": barcha sozlamalar bitta ro'yxatda, eng ko'p ishlatiladiganlari tepada	В настройках MilliyGram — «Общие настройки»: все настройки одним списком, самые нужные сверху	MilliyGram settings now have "All settings": every setting in one list, the most used ones on top
 Sozlamalar bo'limlari birinchi bosishdayoq ochiladi	Разделы настроек открываются с первого нажатия	Settings sections open on the first tap
+ta xabar	сообщений	messages
+tahrirlash uchun bosing	нажмите, чтобы изменить	tap to edit
+(izohsiz)	(без подписи)	(no caption)
+(matn yo'q — yuborilmaydi)	(нет текста — не отправится)	(no text — won't be sent)
+✎ Tahrirlash	✎ Изменить	✎ Edit
+↺ Asl holi	↺ Исходный	↺ Original
+✕ Olib tashlash	✕ Убрать	✕ Remove
+↺ Barchasini asl holiga qaytarish	↺ Вернуть всё как было	↺ Undo all edits
+🔁 Barcha matnlarda almashtirish	🔁 Заменить во всех текстах	🔁 Replace in all texts
+🔗 Barcha havolalarni almashtirish	🔗 Заменить все ссылки	🔗 Replace all links
+🧹 Barcha havola va @larni o'chirish	🧹 Удалить все ссылки и @	🧹 Remove all links and @
+🖼 Barcha media izohlarini o'chirish	🖼 Удалить все подписи к медиа	🖼 Remove all media captions
+✍️ Hammasiga imzo qo'shish	✍️ Добавить подпись ко всем	✍️ Add signature to all
+Barcha xabarlar uchun	Для всех сообщений	For all messages
+Asl holiga qaytarildi	Возвращено как было	Back to the original
+Yangi havola (masalan: https://t.me/mening_kanalim)	Новая ссылка (например: https://t.me/my_channel)	New link (e.g. https://t.me/my_channel)
+✓ Havolalar almashtirildi: 	✓ Заменено ссылок: 	✓ Links replaced: 
+Havola topilmadi	Ссылки не найдены	No links found
+✓ O'chirildi: 	✓ Удалено: 	✓ Removed: 
+✓ Izohlar o'chirildi: 	✓ Подписей удалено: 	✓ Captions removed: 
+Izohli media yo'q	Нет медиа с подписью	No media with a caption
+✓ Imzo qo'shildi	✓ Подпись добавлена	✓ Signature added
+✓ Imzo qo'shildi: 	✓ Подпись добавлена: 	✓ Signature added: 
+Imzo allaqachon bor	Подпись уже есть	Signature already there
+Bajarish	Выполнить	Apply
+Yuborish uchun xabar yo'q	Нет сообщений для отправки	Nothing to send
+💬 Matn	💬 Текст	💬 Text

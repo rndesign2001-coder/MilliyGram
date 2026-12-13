@@ -21013,8 +21013,10 @@ public class ChatActivity extends BaseFragment implements
                         MessageObject.GroupedMessages g = first.getGroupId() != 0 ? groupedMessagesMap.get(first.getGroupId()) : null;
                         clearSelectionMode();
                         MgCustomForward.open(this, first, g);
-                    } else {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, org.telegram.messenger.MgLang.t("Maxsus uzatish bitta xabar yoki bitta albom uchun ishlaydi")).show();
+                    } else if (!sel.isEmpty()) {
+                        // Several posts: each one edited on its own, then all sent in order
+                        clearSelectionMode();
+                        MgCustomForward.openMulti(this, sel);
                     }
                 })
                 .setDimAlpha(0)

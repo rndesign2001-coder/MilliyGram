@@ -67,7 +67,9 @@ public class MgCustomForward {
     private static final Pattern JUNK = Pattern.compile("(https?://\\S+|(?:www\\.)?t(?:elegram)?\\.me/\\S+|@[A-Za-z][A-Za-z0-9_]{3,31})");
 
     /** Tahrirlovchi holati: tanlash oynasidan qaytilganda saqlanib qoladi */
-    private static class State {
+    static class State {
+        /** Set when the editor only edits (several posts at once): its button saves instead of choosing chats. */
+        Utilities.Callback<State> onSave;
         MessageObject primary;
         ArrayList<MessageObject> items = new ArrayList<>();
         CharSequence originalText;
@@ -84,13 +86,20 @@ public class MgCustomForward {
         if (fragment == null || selected == null || fragment.getParentActivity() == null) {
             return;
         }
-        State st = new State();
+        ArrayList<MessageObject> list = new ArrayList<>();
         if (group != null && group.messages != null && group.messages.size() > 1) {
-            st.items.addAll(group.messages);
-            java.util.Collections.sort(st.items, (a, b) -> Integer.compare(a.getId(), b.getId()));
+            list.addAll(group.messages);
         } else {
-            st.items.add(selected);
+            list.add(selected);
         }
+        showEditor(fragment, buildState(list));
+    }
+
+    /** One message or one album as an editable unit, its items in id order. */
+    static State buildState(java.util.List<MessageObject> messages) {
+        State st = new State();
+        st.items.addAll(messages);
+        java.util.Collections.sort(st.items, (a, b) -> Integer.compare(a.getId(), b.getId()));
         MessageObject withText = null;
         for (MessageObject m : st.items) {
             if (m.messageOwner != null && !TextUtils.isEmpty(m.messageOwner.message)) {
@@ -109,6 +118,52 @@ public class MgCustomForward {
         st.spoiler = st.items.get(0).hasMediaSpoilers();
         st.originalText = buildText(st.primary);
         st.text = st.originalText;
+        return st;
+    }
+
+    /**
+     * Several posts at once (chat selection): each message or album is a unit of its own, edited on its own and
+     * all sent in order, with actions over all of them (see MgMultiForwardActivity).
+     */
+    public static void openMulti(BaseFragment fragment, ArrayList<MessageObject> selected) {
+        if (fragment == null || selected == null || selected.isEmpty() || fragment.getParentActivity() == null) {
+            return;
+        }
+        ArrayList<MessageObject> sorted = new ArrayList<>(selected);
+        java.util.Collections.sort(sorted, (a, b) -> Integer.compare(a.getId(), b.getId()));
+        ArrayList<State> units = new ArrayList<>();
+        java.util.LinkedHashMap<Long, ArrayList<MessageObject>> albums = new java.util.LinkedHashMap<>();
+        ArrayList<Object> order = new ArrayList<>();
+        for (MessageObject m : sorted) {
+            long g = m.getGroupId();
+            if (g != 0) {
+                ArrayList<MessageObject> l = albums.get(g);
+                if (l == null) {
+                    l = new ArrayList<>();
+                    albums.put(g, l);
+                    order.add(l);
+                }
+                l.add(m);
+            } else {
+                ArrayList<MessageObject> l = new ArrayList<>();
+                l.add(m);
+                order.add(l);
+            }
+        }
+        for (Object o : order) {
+            //noinspection unchecked
+            units.add(buildState((ArrayList<MessageObject>) o));
+        }
+        if (units.size() == 1) {
+            showEditor(fragment, units.get(0));
+            return;
+        }
+        fragment.presentFragment(new MgMultiForwardActivity(units));
+    }
+
+    /** Edits [st] alone; [onSave] gets it back after "Saqlash". */
+    static void editUnit(BaseFragment fragment, State st, Utilities.Callback<State> onSave) {
+        st.onSave = onSave;
         showEditor(fragment, st);
     }
 
@@ -457,6 +512,24 @@ public class MgCustomForward {
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx, fragment.getResourceProvider());
         builder.setTitle(org.telegram.messenger.MgLang.t("Maxsus uzatish"));
         builder.setView(scroll);
+        if (st.onSave != null) {
+            // One of several posts: saved back into the list, sent from there
+            final Utilities.Callback<State> onSave = st.onSave;
+            builder.setPositiveButton(org.telegram.messenger.MgLang.t("Saqlash"), (dialog, which) -> {
+                saveState.run();
+                st.onSave = null;
+                AndroidUtilities.hideKeyboard(edit);
+                onSave.run(st);
+            });
+            builder.setNegativeButton(org.telegram.messenger.MgLang.t("Bekor qilish"), (dialog, which) -> st.onSave = null);
+            AlertDialog dialog = builder.create();
+            fragment.showDialog(dialog);
+            AndroidUtilities.runOnUIThread(() -> {
+                edit.requestFocus();
+                edit.setSelection(edit.length());
+            }, 200);
+            return;
+        }
         builder.setPositiveButton(org.telegram.messenger.MgLang.t("Chatni tanlash ➜"), (dialog, which) -> {
             saveState.run();
             if (!st.hasMedia || !st.withMedia) {
@@ -477,6 +550,154 @@ public class MgCustomForward {
             edit.requestFocus();
             edit.setSelection(edit.length());
         }, 200);
+    }
+
+    // ---------------------------------------------------------------- several posts at once
+
+    /** Undo every edit of [st]. */
+    static void bulkUndo(State st) {
+        st.text = new SpannableStringBuilder(st.originalText == null ? "" : st.originalText);
+    }
+
+    /** Replaces [from] by [to] (case-insensitive) in [st]'s text; returns how many. */
+    static int bulkReplace(State st, String from, String to) {
+        if (TextUtils.isEmpty(from)) return 0;
+        SpannableStringBuilder e = new SpannableStringBuilder(st.text == null ? "" : st.text);
+        int count = 0;
+        String lower = e.toString().toLowerCase();
+        String fl = from.toLowerCase();
+        int idx = lower.lastIndexOf(fl);
+        while (idx >= 0) {
+            e.replace(idx, idx + from.length(), to);
+            count++;
+            if (idx == 0) break;
+            idx = lower.lastIndexOf(fl, idx - 1);
+        }
+        st.text = e;
+        return count;
+    }
+
+    /** Every link and @username in [st]'s text (and every hidden link) points to [link] instead; returns how many. */
+    static int bulkReplaceLinks(State st, String link) {
+        SpannableStringBuilder e = new SpannableStringBuilder(st.text == null ? "" : st.text);
+        int count = 0;
+        for (URLSpanReplacement s : e.getSpans(0, e.length(), URLSpanReplacement.class)) {
+            int a = e.getSpanStart(s), b = e.getSpanEnd(s), f = e.getSpanFlags(s);
+            e.removeSpan(s);
+            e.setSpan(new URLSpanReplacement(link), a, b, f);
+            count++;
+        }
+        ArrayList<int[]> ranges = new ArrayList<>();
+        Matcher m = JUNK.matcher(e.toString());
+        while (m.find()) {
+            ranges.add(new int[]{m.start(), m.end()});
+        }
+        for (int i = ranges.size() - 1; i >= 0; i--) {
+            e.replace(ranges.get(i)[0], ranges.get(i)[1], link);
+            count++;
+        }
+        st.text = e;
+        return count;
+    }
+
+    /** Removes every link, @username and hidden link from [st]'s text; returns how many. */
+    static int bulkRemoveLinks(State st) {
+        SpannableStringBuilder e = new SpannableStringBuilder(st.text == null ? "" : st.text);
+        int count = 0;
+        for (URLSpanReplacement s : e.getSpans(0, e.length(), URLSpanReplacement.class)) {
+            e.removeSpan(s);
+            count++;
+        }
+        ArrayList<int[]> ranges = new ArrayList<>();
+        Matcher m = JUNK.matcher(e.toString());
+        while (m.find()) {
+            ranges.add(new int[]{m.start(), m.end()});
+        }
+        for (int i = ranges.size() - 1; i >= 0; i--) {
+            e.delete(ranges.get(i)[0], ranges.get(i)[1]);
+        }
+        count += ranges.size();
+        cleanupWhitespace(e);
+        st.text = e;
+        return count;
+    }
+
+    /** Media posts go without their caption. Returns whether [st] had one to drop. */
+    static boolean bulkClearCaption(State st) {
+        if (!st.hasMedia || TextUtils.isEmpty(st.text)) return false;
+        st.text = new SpannableStringBuilder();
+        return true;
+    }
+
+    /** The saved signature at the end of [st]'s text (once). */
+    static boolean bulkSignature(State st) {
+        String sig = MgConfig.getString("mg_cf_signature", "");
+        if (TextUtils.isEmpty(sig)) return false;
+        SpannableStringBuilder e = new SpannableStringBuilder(st.text == null ? "" : st.text);
+        if (e.toString().endsWith(sig)) return false;
+        if (e.toString().trim().length() > 0) e.append("\n\n");
+        e.append(sig);
+        st.text = e;
+        return true;
+    }
+
+    static String unitLabel(State st) {
+        MessageObject first = st.items.get(0);
+        String label = st.hasMedia ? mediaLabel(first) : org.telegram.messenger.MgLang.t("💬 Matn");
+        if (st.items.size() > 1) {
+            label += org.telegram.messenger.MgLang.t("  ·  albom: ") + st.items.size() + org.telegram.messenger.MgLang.t(" ta");
+        }
+        return label;
+    }
+
+    /** Sends every unit, in order, to the chats picked; [onSent] after it went out. */
+    static void openPickerMulti(BaseFragment fragment, ArrayList<State> units, Runnable onSent) {
+        int count = 0;
+        for (State u : units) count += u.items.size();
+        Bundle args = new Bundle();
+        args.putBoolean("onlySelect", true);
+        args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
+        args.putInt("messagesCount", count);
+        args.putBoolean("canSelectTopics", true);
+        DialogsActivity picker = new DialogsActivity(args);
+        picker.setDelegate((dialogsFragment, dids, message, param, notify, scheduleDate, scheduleRepeatPeriod, topicsFragment) -> {
+            int ok = 0;
+            for (int i = 0; i < dids.size(); i++) {
+                boolean any = false;
+                for (int u = 0; u < units.size(); u++) {
+                    State st = units.get(u);
+                    try {
+                        if (st.autoDelete > 0) {
+                            org.telegram.messenger.MgAutoDelete.arm(fragment.getCurrentAccount(), dids.get(i).dialogId, st.autoDelete);
+                        }
+                        if (send(fragment, st, dids.get(i), u == 0 ? message : null, notify && !st.silent, scheduleDate)) {
+                            any = true;
+                        }
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                    }
+                }
+                if (any) ok++;
+            }
+            if (topicsFragment != null) {
+                topicsFragment.removeSelfFromStack();
+            }
+            dialogsFragment.finishFragment();
+            final int okF = ok;
+            final int total = dids.size();
+            AndroidUtilities.runOnUIThread(() -> {
+                if (onSent != null) onSent.run();
+                BaseFragment shown = LaunchActivity.getSafeLastFragment();
+                if (shown == null) return;
+                if (okF > 0) {
+                    BulletinFactory.of(shown).createSimpleBulletin(R.raw.forward, total == 1 ? org.telegram.messenger.MgLang.t("Maxsus uzatildi") : org.telegram.messenger.MgLang.t("Maxsus uzatildi: ") + okF + org.telegram.messenger.MgLang.t(" ta chatga")).show();
+                } else {
+                    BulletinFactory.of(shown).createErrorBulletin(org.telegram.messenger.MgLang.t("Yuborib bo'lmadi")).show();
+                }
+            }, 250);
+            return true;
+        });
+        fragment.presentFragment(picker);
     }
 
     private static TextView sectionLabel(Context ctx, String text) {
