@@ -166,7 +166,7 @@ public class MgThemesActivity extends UniversalFragment {
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, info, false, null, accentId);
         ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE).edit()
                 .putString(night ? "lastDarkTheme" : "lastDayTheme", info.getKey())
-                .commit();
+                .apply();
         Theme.turnOffAutoNight(this);
         final String name = org.telegram.messenger.MgLang.t(Theme.MG_THEME_NAMES[idx]);
         // Mavzu animatsiyasidan keyin barcha ekranlarni qayta chizish (eski ranglar qolib ketmasin)

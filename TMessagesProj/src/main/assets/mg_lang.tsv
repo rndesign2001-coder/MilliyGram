@@ -2097,3 +2097,9 @@ Ba'zi telefonlarda (masalan, Honor) xabar varaqlari yo'qolib qolishi tuzatildi	�
 Tanlangan belgilar uslubi chatlar ro'yxatida ham ko'rinadi	Выбранный стиль галочек теперь виден и в списке чатов	The chosen check mark style now shows in the chat list too
 Chatlar ro'yxati → \"Ekrandagi jildlar soni\": 5–9 ta jild, qolgani surib o'tiladi	Список чатов → «Папок на экране»: 5–9 папок, остальные листаются	Chat list → "Folders on screen": 5–9 folders, swipe for the rest
 Ko'p chatli akkauntlarda qotish tuzatildi, chat uslublari yaxshilandi	Исправлено зависание на аккаунтах с большим числом чатов, улучшены стили чата	Fixed a freeze on accounts with many chats, improved chat styles
+Bosh ekrandagi sharpa tugmasi bilan bir bosishda yoqing	Включается одним нажатием кнопки-призрака на главном экране	Turn it on with one tap on the ghost button on the main screen
+Bulutcha tugmasi — postni bir bosishda Saqlangan xabarlarga	Кнопка-облачко — пост в Избранное одним нажатием	Cloud button — save a post to Saved Messages in one tap
+Oddiy rejim yoqilgan (katta yozuvlar) ✓	Простой режим включён (крупный текст) ✓	Simple mode is on (large text) ✓
+Katta yozuvlar kerakmi? Oddiy rejimni yoqish	Нужен крупный текст? Включить простой режим	Need large text? Turn on simple mode
+Tanishtiruv ekrani yangilandi: dumaloq logotip, shisha uslubi va aniq ikonkalar	Обновлён экран знакомства: круглый логотип, стеклянный стиль и чёткие иконки	Refreshed intro screen: round logo, glass style and crisp icons
+Birinchi chat ochilishidagi qotish va sozlamalardagi sekinlik tuzatildi	Исправлено зависание при открытии первого чата и замедления в настройках	Fixed the freeze when opening the first chat and slowdowns in settings

@@ -1467,16 +1467,23 @@ public class MgSettingsPage extends UniversalFragment {
             col.setGravity(Gravity.CENTER_HORIZONTAL);
             android.widget.ImageView iv = new android.widget.ImageView(context);
             iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            android.graphics.Bitmap th = MgLiveBackground.thumb(i);
-            if (th != null) {
-                iv.setImageBitmap(th);
-            } else {
-                iv.setBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack), 0.08f));
+            final boolean hasSlot = MgLiveBackground.hasSlot(i);
+            iv.setBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack), 0.08f));
+            if (hasSlot) {
+                // decoded off the main thread: four photos made this screen stutter on slow phones
+                final int slotIndex = i;
+                final android.widget.ImageView target = iv;
+                org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                    android.graphics.Bitmap bmp = MgLiveBackground.thumb(slotIndex);
+                    if (bmp != null) {
+                        AndroidUtilities.runOnUIThread(() -> target.setImageBitmap(bmp));
+                    }
+                });
             }
             iv.setClipToOutline(true);
             col.addView(iv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 130));
             android.widget.TextView tv = new android.widget.TextView(context);
-            tv.setText(MgLiveBackground.SLOT_NAMES()[i] + (i == cur ? " •" : "") + (th == null ? "\n—" : ""));
+            tv.setText(MgLiveBackground.SLOT_NAMES()[i] + (i == cur ? " •" : "") + (!hasSlot ? "\n—" : ""));
             tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             tv.setTextColor(Theme.getColor(i == cur ? Theme.key_featuredStickers_addButton : Theme.key_dialogTextBlack));
             tv.setGravity(Gravity.CENTER);

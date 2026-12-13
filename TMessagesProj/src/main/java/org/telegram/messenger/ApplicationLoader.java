@@ -351,6 +351,18 @@ public class ApplicationLoader extends Application {
         } catch (Throwable e) {
             FileLog.e(e);
         }
+        // MilliyGram: the first text field on screen starts Android's spell checker, which loads ICU's sentence rules on the
+        // main thread (2 s on slow phones). Loading them here, off the main thread, leaves only a cached copy to clone.
+        new Thread(() -> {
+            try {
+                java.util.Locale[] locales = {java.util.Locale.getDefault(), java.util.Locale.ENGLISH, new java.util.Locale("ru"), new java.util.Locale("uz")};
+                for (java.util.Locale l : locales) {
+                    java.text.BreakIterator.getSentenceInstance(l);
+                    java.text.BreakIterator.getWordInstance(l);
+                }
+            } catch (Throwable ignore) {
+            }
+        }, "mg-icu-warmup").start();
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();

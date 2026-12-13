@@ -146,7 +146,7 @@ public class MgConfig {
                 dc.currentMobilePreset = preset;
                 SharedPreferences.Editor editor = MessagesController.getMainSettings(a).edit();
                 editor.putInt("currentMobilePreset", preset);
-                editor.commit();
+                editor.apply();
                 dc.checkAutodownloadSettings();
             } catch (Throwable e) {
                 FileLog.e(e);
@@ -853,7 +853,7 @@ public class MgConfig {
                 }
                 count++;
             }
-            editor.commit();
+            editor.apply();
             // bog'liq sozlamalarni qo'llash
             setSimpleMode(isSimpleMode());
             setTrafficSaver(isTrafficSaver());

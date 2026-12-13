@@ -68,7 +68,7 @@ public class MgOnboarding {
     private static boolean showing;
 
     private static final class Page {
-        final String icon; // null — MilliyGram logotipi
+        final String icon; // null — MilliyGram logotipi; aks holda chiziladigan ikonka: ghost, lock, moon, mega
         final String title;
         final String[] points;
         final int c1, c2;
@@ -90,22 +90,22 @@ public class MgOnboarding {
                 MgLang.t("Telegram'ning barcha imkoniyatlari va o'zbek foydalanuvchilari uchun qo'shimchalar"),
                 MgLang.t("Sozlamalar → MilliyGram bo'limida hammasi bir joyda"),
                 MgLang.t("Ma'lumotlaringiz faqat telefoningizda qoladi")));
-        list.add(new Page("👻", MgLang.t("Sharpa rejimi"), 0xFF3F4C6B, 0xFF0B1020,
-                MgLang.t("Bosh ekrandagi 👻 tugma bilan bir bosishda yoqing"),
+        list.add(new Page("ghost", MgLang.t("Sharpa rejimi"), 0xFF3F4C6B, 0xFF0B1020,
+                MgLang.t("Bosh ekrandagi sharpa tugmasi bilan bir bosishda yoqing"),
                 MgLang.t("O'qilganlik belgisi, «yozmoqda…» va onlayn holat yuborilmaydi"),
                 MgLang.t("Hikoyalarni sezdirmasdan ko'ring"),
                 MgLang.t("Yangi qurilmadan kirilsa darhol ogohlantirish")));
-        list.add(new Page("🔒", MgLang.t("Maxfiylik"), 0xFF6B3FD9, 0xFF1E0A4D,
+        list.add(new Page("lock", MgLang.t("Maxfiylik"), 0xFF6B3FD9, 0xFF1E0A4D,
                 MgLang.t("Chatni PIN yoki grafik kalit bilan qulflash (chat → ⋮)"),
                 MgLang.t("Yashirin bo'lim: qidiruv tugmasini uzoq bosing"),
                 MgLang.t("Telefonni silkitsangiz, maxfiy chatlar darhol yopiladi"),
                 MgLang.t("Firibgarlik va APK fayllardan ogohlantirish")));
-        list.add(new Page("🕋", MgLang.t("Namoz, qibla va ob-havo"), 0xFF12825A, 0xFF03301F,
+        list.add(new Page("moon", MgLang.t("Namoz, qibla va ob-havo"), 0xFF12825A, 0xFF03301F,
                 MgLang.t("Chatlar ro'yxati tepasida keyingi namozgacha qolgan vaqt"),
                 MgLang.t("Uni bossangiz — barcha vaqtlar, ob-havo va jonli qibla kompasi"),
                 MgLang.t("Namoz vaqtini eslatish, lotin ↔ kirill o'girish, tarjima")));
-        list.add(new Page("📢", MgLang.t("Kanal adminlari uchun"), 0xFFE0822A, 0xFF5A2304,
-                MgLang.t("☁ Bulutcha — postni bir bosishda Saqlangan xabarlarga"),
+        list.add(new Page("mega", MgLang.t("Kanal adminlari uchun"), 0xFFE0822A, 0xFF5A2304,
+                MgLang.t("Bulutcha tugmasi — postni bir bosishda Saqlangan xabarlarga"),
                 MgLang.t("Yuborish tugmasini uzoq bosing → reklama postini 24/48 soatdan keyin avtomatik o'chirish"),
                 MgLang.t("Bitta postni ko'p kanalga tahrirlab uzatish"),
                 MgLang.t("«So'nggi amallar»ni faylga eksport qilish")));
@@ -345,6 +345,14 @@ public class MgOnboarding {
 
         ImageView logo = new ImageView(act);
         logo.setImageResource(R.mipmap.ic_launcher_round);
+        // some phones hand out the launcher icon square: it is always shown round
+        logo.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        logo.setClipToOutline(true);
         logo.setScaleX(0f);
         logo.setScaleY(0f);
         logo.setAlpha(0f);
@@ -492,10 +500,7 @@ public class MgOnboarding {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             tv.setLineSpacing(dp(2), 1f);
             tv.setPadding(dp(16), dp(12), dp(16), dp(12));
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x2EFFFFFF, 0x12FFFFFF});
-            g.setCornerRadius(dp(16));
-            g.setStroke(1, 0x33FFFFFF);
-            tv.setBackground(g);
+            tv.setBackground(new GlassDrawable(dp(18)));
             textWrap.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
             h.points.add(tv);
         }
@@ -507,11 +512,8 @@ public class MgOnboarding {
             simple.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             simple.setGravity(Gravity.CENTER);
             simple.setPadding(dp(14), dp(12), dp(14), dp(12));
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(24));
-            g.setStroke(dp(1.5f), 0xAAFFFFFF);
-            simple.setBackground(g);
-            Runnable fill = () -> simple.setText(MgSimple.isEnabled() ? MgLang.t("👓 Oddiy rejim yoqilgan (katta yozuvlar) ✓") : MgLang.t("👓 Katta yozuvlar kerakmi? Oddiy rejimni yoqish"));
+            simple.setBackground(new GlassDrawable(dp(26)));
+            Runnable fill = () -> simple.setText(MgSimple.isEnabled() ? MgLang.t("Oddiy rejim yoqilgan (katta yozuvlar) ✓") : MgLang.t("Katta yozuvlar kerakmi? Oddiy rejimni yoqish"));
             fill.run();
             simple.setOnClickListener(v -> {
                 MgSimple.setEnabled(!MgSimple.isEnabled());
@@ -523,35 +525,101 @@ public class MgOnboarding {
         return h;
     }
 
-    /** Qahramon belgi: nafas oluvchi nur, aylanuvchi halqa, orbitadagi nuqtalar */
+    /** "Shisha" kartochka: xira oq to'ldirish, yuqoridan tushgan yorug' chegara va ingichka yaltirash chizig'i */
+    private static class GlassDrawable extends Drawable {
+        private final float radius;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shine = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+
+        GlassDrawable(float radius) {
+            this.radius = radius;
+            border.setStyle(Paint.Style.STROKE);
+            border.setStrokeWidth(Math.max(1, dp(1.2f)));
+            shine.setStyle(Paint.Style.STROKE);
+            shine.setStrokeWidth(Math.max(1, dp(1)));
+            shine.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onBoundsChange(@NonNull android.graphics.Rect b) {
+            fill.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, 0x38FFFFFF, 0x12FFFFFF, Shader.TileMode.CLAMP));
+            border.setShader(new LinearGradient(b.left, b.top, b.right * 0.6f, b.bottom, 0x99FFFFFF, 0x1AFFFFFF, Shader.TileMode.CLAMP));
+            shine.setShader(new LinearGradient(b.left, 0, b.right, 0, new int[]{0x00FFFFFF, 0xAAFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float half = border.getStrokeWidth() / 2f;
+            rect.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
+            c.drawRoundRect(rect, radius, radius, fill);
+            c.drawRoundRect(rect, radius, radius, border);
+            float y = b.top + dp(1.5f);
+            c.drawLine(b.left + radius, y, b.right - radius, y, shine);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            fill.setAlpha(alpha);
+            border.setAlpha(alpha);
+            shine.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter cf) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** Qahramon belgi: nafas oluvchi nur, shisha disk, aylanuvchi halqa, orbitadagi nuqtalar */
     private static class HeroView extends View {
-        private final String emoji;
+        private final String icon;
         private final Drawable logo;
         private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint discRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ico = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint icoCut = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final Path clip = new Path();
         private final RectF oval = new RectF();
         private final long born = SystemClock.elapsedRealtime();
 
-        HeroView(Context ctx, String emoji) {
+        HeroView(Context ctx, String icon) {
             super(ctx);
-            this.emoji = emoji;
-            this.logo = emoji == null ? ctx.getResources().getDrawable(R.mipmap.ic_launcher_round) : null;
-            tp.setTextAlign(Paint.Align.CENTER);
-            disc.setColor(0x24FFFFFF);
+            this.icon = icon;
+            this.logo = icon == null ? ctx.getResources().getDrawable(R.mipmap.ic_launcher_round) : null;
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeCap(Paint.Cap.ROUND);
             ring.setStrokeWidth(dp(3));
+            discRim.setStyle(Paint.Style.STROKE);
+            discRim.setStrokeWidth(dp(1.5f));
             dot.setColor(0xFFFFFFFF);
+            ico.setColor(0xFFFFFFFF);
+            ico.setStrokeCap(Paint.Cap.ROUND);
+            ico.setStrokeJoin(Paint.Join.ROUND);
+            icoCut.setColor(0xFF000000);
+            icoCut.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
+            shadow.setColor(0x33000000);
         }
 
         @Override
         protected void onSizeChanged(int w, int h, int ow, int oh) {
             float cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f;
-            glow.setShader(new RadialGradient(cx, cy, r, new int[]{0x88FFFFFF, 0x22FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            glow.setShader(new RadialGradient(cx, cy, r, new int[]{0x77FFFFFF, 0x1FFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             ring.setShader(new SweepGradient(cx, cy, new int[]{0x00FFFFFF, 0x00FFFFFF, 0xEEFFFFFF}, new float[]{0f, 0.35f, 1f}));
+            float dr = r * 0.6f;
+            disc.setShader(new LinearGradient(cx - dr, cy - dr, cx + dr, cy + dr, 0x52FFFFFF, 0x14FFFFFF, Shader.TileMode.CLAMP));
+            discRim.setShader(new LinearGradient(cx, cy - dr, cx, cy + dr, 0xB3FFFFFF, 0x1AFFFFFF, Shader.TileMode.CLAMP));
         }
 
         @Override
@@ -563,33 +631,112 @@ public class MgOnboarding {
 
             glow.setAlpha((int) (150 + 105 * pulse));
             c.drawCircle(cx, cy, r, glow);
-            c.drawCircle(cx, cy, r * (0.6f + 0.03f * pulse), disc);
 
             c.save();
             c.rotate(t * 110f, cx, cy);
-            float rr = r * 0.78f;
+            float rr = r * 0.8f;
             oval.set(cx - rr, cy - rr, cx + rr, cy + rr);
             c.drawArc(oval, 0, 300, false, ring);
             c.restore();
 
             for (int i = 0; i < 3; i++) {
                 double ang = Math.toRadians(-t * (55 + i * 18) + i * 120);
-                float orb = r * (0.86f + 0.05f * i);
+                float orb = r * (0.88f + 0.05f * i);
                 float x = cx + (float) Math.cos(ang) * orb, y = cy + (float) Math.sin(ang) * orb;
                 dot.setAlpha(150 + 35 * i);
                 c.drawCircle(x, y, dp(2.5f + i), dot);
             }
 
             float bob = (float) Math.sin(t * 1.8f) * dp(3);
+            float dr = r * (0.6f + 0.02f * pulse);
+            // the glass disc
+            c.drawCircle(cx, cy + bob + dp(4), dr, shadow);
+            c.drawCircle(cx, cy + bob, dr, disc);
+            c.drawCircle(cx, cy + bob, dr, discRim);
+
             if (logo != null) {
-                int lr = (int) (r * 0.52f);
-                logo.setBounds((int) cx - lr, (int) (cy - lr + bob), (int) cx + lr, (int) (cy + lr + bob));
+                // Some phones hand out the launcher icon square; here it is always cut round.
+                float lr = dr * 0.86f;
+                clip.rewind();
+                clip.addCircle(cx, cy + bob, lr, Path.Direction.CW);
+                c.save();
+                c.clipPath(clip);
+                logo.setBounds((int) (cx - lr), (int) (cy + bob - lr), (int) (cx + lr), (int) (cy + bob + lr));
                 logo.draw(c);
+                c.restore();
             } else {
-                tp.setTextSize(r * 0.78f);
-                c.drawText(emoji, cx, cy + r * 0.27f + bob, tp);
+                // the icon's cut-outs (eyes, keyhole, crescent) only cut the icon, in a layer of its own
+                float is = dr * 0.52f;
+                int save = c.saveLayer(cx - is * 2, cy + bob - is * 2, cx + is * 2, cy + bob + is * 2, null);
+                drawIcon(c, icon, cx, cy + bob, is);
+                c.restoreToCount(save);
             }
             postInvalidateOnAnimation();
+        }
+
+        /** Simple geometric icons drawn at any size (no blurry bitmaps, no emoji that differ per phone). */
+        private void drawIcon(Canvas c, String kind, float cx, float cy, float s) {
+            path.rewind();
+            ico.setStyle(Paint.Style.FILL);
+            if ("ghost".equals(kind)) {
+                float top = cy - s, bottom = cy + s * 0.95f, half = s * 0.78f;
+                oval.set(cx - half, top, cx + half, top + half * 2);
+                path.moveTo(cx - half, top + half);
+                path.arcTo(oval, 180, 180, false);
+                path.lineTo(cx + half, bottom);
+                int waves = 3;
+                float step = half * 2 / waves;
+                for (int i = 0; i < waves; i++) {
+                    float x0 = cx + half - step * i;
+                    path.quadTo(x0 - step / 2f, bottom - s * 0.28f, x0 - step, bottom);
+                }
+                path.close();
+                c.drawPath(path, ico);
+                c.drawCircle(cx - half * 0.38f, top + half * 0.95f, s * 0.13f, icoCut);
+                c.drawCircle(cx + half * 0.38f, top + half * 0.95f, s * 0.13f, icoCut);
+            } else if ("lock".equals(kind)) {
+                ico.setStyle(Paint.Style.STROKE);
+                ico.setStrokeWidth(s * 0.2f);
+                oval.set(cx - s * 0.5f, cy - s * 1.0f, cx + s * 0.5f, cy);
+                c.drawArc(oval, 180, 180, false, ico);
+                c.drawLine(cx - s * 0.5f, cy - s * 0.5f, cx - s * 0.5f, cy - s * 0.1f, ico);
+                c.drawLine(cx + s * 0.5f, cy - s * 0.5f, cx + s * 0.5f, cy - s * 0.1f, ico);
+                ico.setStyle(Paint.Style.FILL);
+                oval.set(cx - s * 0.82f, cy - s * 0.2f, cx + s * 0.82f, cy + s * 0.95f);
+                c.drawRoundRect(oval, s * 0.2f, s * 0.2f, ico);
+                c.drawCircle(cx, cy + s * 0.28f, s * 0.15f, icoCut);
+                oval.set(cx - s * 0.06f, cy + s * 0.3f, cx + s * 0.06f, cy + s * 0.62f);
+                c.drawRoundRect(oval, s * 0.06f, s * 0.06f, icoCut);
+            } else if ("moon".equals(kind)) {
+                c.drawCircle(cx - s * 0.12f, cy, s * 0.9f, ico);
+                c.drawCircle(cx + s * 0.25f, cy - s * 0.18f, s * 0.78f, icoCut);
+                path.rewind();
+                float sx = cx + s * 0.42f, sy = cy - s * 0.12f, so = s * 0.32f, si = s * 0.13f;
+                for (int i = 0; i < 10; i++) {
+                    double a = -Math.PI / 2 + i * Math.PI / 5;
+                    float rr = i % 2 == 0 ? so : si;
+                    float x = sx + (float) Math.cos(a) * rr, y = sy + (float) Math.sin(a) * rr;
+                    if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+                }
+                path.close();
+                c.drawPath(path, ico);
+            } else if ("mega".equals(kind)) {
+                path.moveTo(cx - s * 0.85f, cy - s * 0.3f);
+                path.lineTo(cx - s * 0.35f, cy - s * 0.3f);
+                path.lineTo(cx + s * 0.75f, cy - s * 0.85f);
+                path.lineTo(cx + s * 0.75f, cy + s * 0.85f);
+                path.lineTo(cx - s * 0.35f, cy + s * 0.3f);
+                path.lineTo(cx - s * 0.85f, cy + s * 0.3f);
+                path.close();
+                c.drawPath(path, ico);
+                oval.set(cx - s * 0.62f, cy + s * 0.2f, cx - s * 0.3f, cy + s * 0.9f);
+                c.drawRoundRect(oval, s * 0.1f, s * 0.1f, ico);
+                ico.setStyle(Paint.Style.STROKE);
+                ico.setStrokeWidth(s * 0.12f);
+                oval.set(cx + s * 0.62f, cy - s * 0.35f, cx + s * 1.12f, cy + s * 0.35f);
+                c.drawArc(oval, -60, 120, false, ico);
+                ico.setStyle(Paint.Style.FILL);
+            }
         }
     }
 

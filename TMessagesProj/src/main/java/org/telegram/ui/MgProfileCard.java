@@ -115,7 +115,16 @@ public class MgProfileCard {
         try {
             File file = FileLoader.getInstance(account).getPathToAttach(loc, true);
             if (file != null && file.exists()) {
-                return BitmapFactory.decodeFile(file.getAbsolutePath());
+                // the card shows the photo small: no need to decode the full-size one on the main thread
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                int side = Math.max(bounds.outWidth, bounds.outHeight);
+                while (side / (o.inSampleSize * 2 == 0 ? 2 : o.inSampleSize * 2) >= 400) {
+                    o.inSampleSize = o.inSampleSize == 0 ? 2 : o.inSampleSize * 2;
+                }
+                return BitmapFactory.decodeFile(file.getAbsolutePath(), o);
             }
         } catch (Throwable ignore) {
         }
