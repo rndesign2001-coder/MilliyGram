@@ -1979,10 +1979,20 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setCornerRadius(dp(18));
             bg.setStroke(Math.max(1, dp(1)), Theme.multAlpha(getThemedColor(Theme.key_dialogTextGray2), 0.25f));
-            scroll.setBackground(bg);
+            // The rounded frame holds the row: icons scrolled to the edge are cut by it, not drawn over it.
+            FrameLayout frame = new FrameLayout(context);
+            frame.setBackground(bg);
+            frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(18));
+                }
+            });
+            frame.setClipToOutline(true);
+            frame.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 6, 0, 6, 0));
             mgTabsRow = new LinearLayout(context);
             mgTabsRow.setOrientation(LinearLayout.HORIZONTAL);
-            mgTabsRow.setPadding(dp(4), 0, dp(4), 0);
+            mgTabsRow.setPadding(0, 0, 0, 0);
             scroll.addView(mgTabsRow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
             ArrayList<MessagesController.DialogFilter> filters = MessagesController.getInstance(currentAccount).getDialogFilters();
             for (int i = 0; i < filters.size(); i++) {
@@ -2005,7 +2015,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 mgTabsRow.addView(tab, LayoutHelper.createLinear(46, 34, Gravity.CENTER_VERTICAL, 1, 0, 1, 0));
             }
             mgUpdateTabs();
-            frameLayout.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.BOTTOM | Gravity.LEFT, 11, 0, 11, 6));
+            frameLayout.addView(frame, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.BOTTOM | Gravity.LEFT, 11, 0, 11, 6));
         }
     }
 
@@ -2111,9 +2121,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
     private void mgShowMenu(View anchor) {
         final boolean all = mgAllSelected();
         ItemOptions o = ItemOptions.makeOptions(containerView, resourcesProvider, anchor);
-        o.addChecked(all, org.telegram.messenger.MgLang.t("Hammasini tanlash"), () -> mgSelectAll(!all));
+        o.addChecked(all, R.drawable.msg_select, org.telegram.messenger.MgLang.t("Hammasini tanlash"), () -> mgSelectAll(!all));
         if (sendingMessageObjects == null && (sendingText[0] != null || sendingText[1] != null)) {
-            o.addChecked(mgNoLinkPreview, org.telegram.messenger.MgLang.t("Havola tasvirini o'chirish"), () -> mgNoLinkPreview = !mgNoLinkPreview);
+            o.addChecked(mgNoLinkPreview, R.drawable.msg_link2, org.telegram.messenger.MgLang.t("Havola tasvirini o'chirish"), () -> mgNoLinkPreview = !mgNoLinkPreview);
         }
         o.addGap();
         o.add(mgListMode ? R.drawable.msg_media : R.drawable.msg_list,
