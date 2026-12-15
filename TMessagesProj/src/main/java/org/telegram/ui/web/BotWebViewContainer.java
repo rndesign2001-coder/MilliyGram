@@ -453,7 +453,10 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         } else {
             webView.setBackgroundColor(getColor(Theme.key_windowBackgroundWhite));
         }
-        if (!MessagesController.getInstance(currentAccount).config.disableBotFullscreenBlur.get()) {
+        // MilliyGram: the extra GPU layer (only for the blur behind a fullscreen web app) stalled the main thread inside
+        // the WebView on weaker phones (an ANR where even Back did not work); only high-end phones keep it.
+        if (!MessagesController.getInstance(currentAccount).config.disableBotFullscreenBlur.get()
+                && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH) {
             webView.setLayerType(LAYER_TYPE_HARDWARE, null);
         }
         webView.setContainers(this, webViewScrollListener);

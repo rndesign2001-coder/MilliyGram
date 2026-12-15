@@ -2112,3 +2112,4 @@ To'r sifatida ko'rsatish	Показать сеткой	Show as grid
 Ro'yxat sifatida ko'rsatish	Показать списком	Show as list
 Ulashish oynasida jildlar, Iqtibos/Sarlavha, hammasini tanlash va ro'yxat ko'rinishi	В окне «Поделиться»: папки, цитата/подпись, выбрать все и вид списком	Share sheet: folders, quote/caption, select all and list view
 Yangi Android 16 telefonlarda oyna yopilganda ilova yopilib qolishi va bir nechta qotish tuzatildi	Исправлены вылет при закрытии окон на новых телефонах с Android 16 и несколько зависаний	Fixed a crash when closing dialogs on new Android 16 phones and several freezes
+Web App (mini-ilovalar) ochilganda qotib qolish tuzatildi	Исправлено зависание при открытии Web App (мини-приложений)	Fixed a freeze when opening Web Apps (mini apps)

@@ -121,7 +121,7 @@ public final class MgUpdater {
                     return;
                 }
                 Integer stale = info.clientVersionStalenessDays();
-                boolean important = info.updatePriority() >= 4 || stale != null && stale >= 7;
+                boolean important = info.updatePriority() >= 4 || stale != null && stale >= 3; // old versions carry fixed ANRs: update them sooner
                 int type = important && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) ? AppUpdateType.IMMEDIATE : AppUpdateType.FLEXIBLE;
                 if (!info.isUpdateTypeAllowed(type)) {
                     if (done != null) {
@@ -264,6 +264,7 @@ public final class MgUpdater {
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
             "Yangi Android 16 telefonlarda oyna yopilganda ilova yopilib qolishi va bir nechta qotish tuzatildi",
+            "Web App (mini-ilovalar) ochilganda qotib qolish tuzatildi",
             "Ulashish oynasida jildlar, Iqtibos/Sarlavha, hammasini tanlash va ro'yxat ko'rinishi",
             "Birinchi chat ochilishidagi qotish va sozlamalardagi sekinlik tuzatildi",
             "Tanishtiruv ekrani yangilandi: dumaloq logotip, shisha uslubi va aniq ikonkalar",
