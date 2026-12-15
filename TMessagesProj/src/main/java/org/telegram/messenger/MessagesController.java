@@ -3767,7 +3767,7 @@ public class MessagesController extends BaseController implements NotificationCe
             editor.putString("suggestedLangCode", suggestedLangCode);
             editor.putBoolean("forceTryIpV6", forceTryIpV6);
             editor.putString("autologinToken", autologinToken = config.autologin_token);
-            editor.commit();
+            editor.apply(); // MilliyGram: was commit() on the main thread (ANR on slow storage)
 
             getConnectionsManager().setForceTryIpV6(forceTryIpV6);
             LocaleController.getInstance().checkUpdateForCurrentRemoteLocale(currentAccount, config.lang_pack_version, config.base_lang_pack_version);

@@ -1905,7 +1905,17 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         final ValueAnimator animator = dimAnimator = ValueAnimator.ofFloat(window.getAttributes().dimAmount, dim);
         animator.addUpdateListener(a -> {
             if (dimAnimator == animator) {
-                window.setDimAmount((float) a.getAnimatedValue());
+                // MilliyGram: the dialog may be gone before its dim finishes (a crash on Android 16)
+                final View decor = window.peekDecorView();
+                if (!isShowing() || decor == null || !decor.isAttachedToWindow()) {
+                    a.cancel();
+                    return;
+                }
+                try {
+                    window.setDimAmount((float) a.getAnimatedValue());
+                } catch (IllegalArgumentException e) {
+                    a.cancel();
+                }
             }
         });
         animator.setDuration(WINDOW_ANIMATION_SCALE_DURATION).setInterpolator(CubicBezierInterpolator.EASE_BOTH);

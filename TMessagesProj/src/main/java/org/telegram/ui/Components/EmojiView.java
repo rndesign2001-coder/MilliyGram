@@ -8027,6 +8027,14 @@ public class EmojiView extends FrameLayout implements
             }
 //            super.notifyDataSetChanged();
 
+            // MilliyGram: with many emoji packs the diff runs on the main thread for seconds (an ANR on slow phones);
+            // a large or empty grid is simply redrawn instead.
+            if (prevRowHashCodes.isEmpty() || prevRowHashCodes.size() + rowHashCodes.size() > 3000
+                    || Math.abs(prevRowHashCodes.size() - rowHashCodes.size()) > 300) {
+                super.notifyDataSetChanged();
+                return;
+            }
+
             DiffUtil.calculateDiff(new DiffUtil.Callback() {
                 @Override
                 public int getOldListSize() {
