@@ -16471,7 +16471,9 @@ public class MessagesStorage extends BaseController {
             return null;
         }
         if (useQueue) {
-            storageQueue.postRunnable(() -> markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId, false, By.You));
+            // a copy: kept deleted messages are dropped from the list given, which the caller still shares with the UI
+            final ArrayList<Integer> copy = new ArrayList<>(messages);
+            storageQueue.postRunnable(() -> markMessagesAsDeletedInternal(dialogId, copy, deleteFiles, mode, topicId, false, By.You));
         } else {
             return markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId, false, By.You);
         }
@@ -16483,7 +16485,8 @@ public class MessagesStorage extends BaseController {
             return null;
         }
         if (useQueue) {
-            storageQueue.postRunnable(() -> markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId, clear, whoDeleted));
+            final ArrayList<Integer> copy = new ArrayList<>(messages);
+            storageQueue.postRunnable(() -> markMessagesAsDeletedInternal(dialogId, copy, deleteFiles, mode, topicId, clear, whoDeleted));
         } else {
             return markMessagesAsDeletedInternal(dialogId, messages, deleteFiles, mode, topicId, clear, whoDeleted);
         }

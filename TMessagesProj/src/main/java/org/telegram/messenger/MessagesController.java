@@ -15907,11 +15907,12 @@ public class MessagesController extends BaseController implements NotificationCe
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
+            final ArrayList<Integer> uiIds = new ArrayList<>(ids); // MilliyGram: storage below may drop kept ids from ids
             AndroidUtilities.runOnUIThread(() -> {
-                getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
+                getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, uiIds, channelId, false);
                 if (channelId == 0) {
-                    for (int b = 0, size2 = ids.size(); b < size2; b++) {
-                        Integer id = ids.get(b);
+                    for (int b = 0, size2 = uiIds.size(); b < size2; b++) {
+                        Integer id = uiIds.get(b);
                         MessageObject obj = dialogMessagesByIds.get(id);
                         if (obj != null) {
                             obj.deleted = true;
@@ -15922,8 +15923,8 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (objs != null) {
                         for (int i = 0; i < objs.size(); ++i) {
                             MessageObject obj = objs.get(i);
-                            for (int b = 0, size2 = ids.size(); b < size2; b++) {
-                                if (obj.getId() == ids.get(b)) {
+                            for (int b = 0, size2 = uiIds.size(); b < size2; b++) {
+                                if (obj.getId() == uiIds.get(b)) {
                                     obj.deleted = true;
                                     break;
                                 }
@@ -19647,7 +19648,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if (deletedMessages != null) {
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
-                ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
+                // MilliyGram: a copy — the kept-deleted-messages code drops kept ids from the list it is given, while the
+                // same list is read on the main thread by the messagesDeleted observers (IndexOutOfBounds crash)
+                ArrayList<Integer> arrayList = new ArrayList<>(deletedMessages.valueAt(a));
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);

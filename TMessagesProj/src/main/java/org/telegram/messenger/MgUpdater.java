@@ -263,6 +263,7 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Xabarlar o'chirilganda ilova yopilib qolishi tuzatildi",
             "Yangi Android 16 telefonlarda oyna yopilganda ilova yopilib qolishi va bir nechta qotish tuzatildi",
             "Web App (mini-ilovalar) ochilganda qotib qolish tuzatildi",
             "Ulashish oynasida jildlar, Iqtibos/Sarlavha, hammasini tanlash va ro'yxat ko'rinishi",
