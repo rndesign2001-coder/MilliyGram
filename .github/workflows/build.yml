@@ -103,6 +103,7 @@ jobs:
         with:
           name: ${{ steps.out.outputs.name }}
           path: ${{ steps.out.outputs.name }}
+          retention-days: 14 # the APK also stays in the release
 
       # Qotish/xato jurnalidagi qisqartirilgan nomlarni (hi7.j kabi) ochish uchun R8 mapping fayli
       - name: Mapping faylini saqlash
