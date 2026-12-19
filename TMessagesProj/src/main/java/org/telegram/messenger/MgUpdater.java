@@ -263,17 +263,8 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
-            "Xabarlar o'chirilganda ilova yopilib qolishi tuzatildi",
-            "Yangi Android 16 telefonlarda oyna yopilganda ilova yopilib qolishi va bir nechta qotish tuzatildi",
-            "Web App (mini-ilovalar) ochilganda qotib qolish tuzatildi",
-            "Ulashish oynasida jildlar, Iqtibos/Sarlavha, hammasini tanlash va ro'yxat ko'rinishi",
-            "Birinchi chat ochilishidagi qotish va sozlamalardagi sekinlik tuzatildi",
-            "Tanishtiruv ekrani yangilandi: dumaloq logotip, shisha uslubi va aniq ikonkalar",
-            "Chat varaqlari yengillashtirildi: sekin telefonlarda chat ravonroq ishlaydi",
-            "Ba'zi telefonlarda (masalan, Honor) xabar varaqlari yo'qolib qolishi tuzatildi",
-            "Tanlangan belgilar uslubi chatlar ro'yxatida ham ko'rinadi",
-            "Chatlar ro'yxati → \"Ekrandagi jildlar soni\": 5–9 ta jild, qolgani surib o'tiladi",
-            "Ko'p chatli akkauntlarda qotish tuzatildi, chat uslublari yaxshilandi",
+            "Kanal va guruhlarda obunachilar soni to'liq ko'rsatiladi: 129 593 obunachi",
+            "Ilova ochilishida, rasm tahrirlashda va xabarlar o'chirilganda qotishlar tuzatildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

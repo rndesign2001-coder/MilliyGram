@@ -1325,20 +1325,40 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         checkActionBar(animated);
     }
 
+    /** 129593 → "129 593" (a no-break space between groups of three). */
+    private static String mgGroupDigits(int n) {
+        String d = String.valueOf(Math.abs(n));
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < d.length(); i++) {
+            if (i > 0 && (d.length() - i) % 3 == 0) {
+                sb.append('\u00A0');
+            }
+            sb.append(d.charAt(i));
+        }
+        return n < 0 ? "-" + sb : sb.toString();
+    }
+
     public static CharSequence getChatSubtitle(TLRPC.Chat chat, TLRPC.ChatFull info, int onlineCount) {
         CharSequence newSubtitle = null;
         if (ChatObject.isChannel(chat)) {
             if (info != null && info.participants_count != 0) {
+                // MilliyGram: the exact count ("129 593 obunachi") instead of "129.5K", when chosen (on by default)
+                final boolean mgExact = org.telegram.messenger.MgConfig.getBool("exact_member_count", true);
                 if (chat.megagroup) {
+                    String members = LocaleController.formatPluralString("Members", info.participants_count);
+                    if (mgExact) {
+                        members = members.replace(String.valueOf(info.participants_count), mgGroupDigits(info.participants_count));
+                    }
                     if (onlineCount > 1) {
-                        newSubtitle = String.format("%s, %s", LocaleController.formatPluralString("Members", info.participants_count), LocaleController.formatPluralString("OnlineCount", Math.min(onlineCount, info.participants_count)));
+                        newSubtitle = String.format("%s, %s", members, LocaleController.formatPluralString("OnlineCount", Math.min(onlineCount, info.participants_count)));
                     } else {
-                        newSubtitle = LocaleController.formatPluralString("Members", info.participants_count);
+                        newSubtitle = members;
                     }
                 } else {
                     int[] result = new int[1];
                     boolean ignoreShort = AndroidUtilities.isAccessibilityScreenReaderEnabled();
-                    String shortNumber = ignoreShort ? String.valueOf(result[0] = info.participants_count) : LocaleController.formatShortNumber(info.participants_count, result);
+                    String shortNumber = mgExact ? mgGroupDigits(result[0] = info.participants_count)
+                            : ignoreShort ? String.valueOf(result[0] = info.participants_count) : LocaleController.formatShortNumber(info.participants_count, result);
                     if (chat.megagroup) {
                         newSubtitle = LocaleController.formatPluralString("Members", result[0]).replace(String.format("%d", result[0]), shortNumber);
                     } else {

@@ -545,7 +545,15 @@ public class ApplicationLoader extends Application {
                                 lastKnownNetworkType = -1;
                             }
                         };
-                        connectivityManager.registerDefaultNetworkCallback(networkCallback);
+                        // MilliyGram: a binder call that took seconds at start-up on some phones (an ANR in onCreate)
+                        final ConnectivityManager mgManager = connectivityManager;
+                        final ConnectivityManager.NetworkCallback mgCallback = networkCallback;
+                        Utilities.globalQueue.postRunnable(() -> {
+                            try {
+                                mgManager.registerDefaultNetworkCallback(mgCallback);
+                            } catch (Throwable ignore) {
+                            }
+                        });
                     }
                 }
             } catch (Throwable ignore) {

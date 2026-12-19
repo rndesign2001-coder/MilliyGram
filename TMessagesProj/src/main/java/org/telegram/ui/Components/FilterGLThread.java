@@ -592,7 +592,11 @@ public class FilterGLThread extends DispatchQueue {
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
                 GLES20.glClear(0);
             })) {
-                countDownLatch.await();
+                // MilliyGram: bounded wait — a busy GL thread held the main thread past the ANR limit
+                if (!countDownLatch.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                    FileLog.e("FilterGLThread.getTexture timed out");
+                    return null;
+                }
             }
         } catch (Exception e) {
             FileLog.e(e);

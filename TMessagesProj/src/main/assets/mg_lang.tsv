@@ -2114,3 +2114,6 @@ Ulashish oynasida jildlar, Iqtibos/Sarlavha, hammasini tanlash va ro'yxat ko'rin
 Yangi Android 16 telefonlarda oyna yopilganda ilova yopilib qolishi va bir nechta qotish tuzatildi	Исправлены вылет при закрытии окон на новых телефонах с Android 16 и несколько зависаний	Fixed a crash when closing dialogs on new Android 16 phones and several freezes
 Web App (mini-ilovalar) ochilganda qotib qolish tuzatildi	Исправлено зависание при открытии Web App (мини-приложений)	Fixed a freeze when opening Web Apps (mini apps)
 Xabarlar o'chirilganda ilova yopilib qolishi tuzatildi	Исправлен вылет приложения при удалении сообщений	Fixed the app closing when messages are deleted
+Kanal va guruhlarda obunachilar soni to'liq ko'rsatiladi: 129 593 obunachi	Точное число подписчиков в каналах и группах: 129 593 подписчика	Exact subscriber count in channels and groups: 129,593 subscribers
+Ilova ochilishida, rasm tahrirlashda va xabarlar o'chirilganda qotishlar tuzatildi	Исправлены зависания при запуске, редактировании фото и удалении сообщений	Fixed freezes at start-up, in photo editing and when messages are deleted
+Obunachilar sonini to'liq ko'rsatish	Показывать точное число подписчиков	Show the exact subscriber count

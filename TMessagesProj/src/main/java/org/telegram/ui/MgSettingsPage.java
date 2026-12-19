@@ -130,6 +130,7 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_CHAT_EFFECT = 221;
     private static final int ID_PROFILE_DESIGN = 222;
     private static final int ID_TABS_VISIBLE = 223;
+    private static final int ID_EXACT_COUNT = 224;
     private String mgHistorySize;
     private static final int ID_TEMPLATES = 130;
     private static final int ID_SCAM = 131;
@@ -401,6 +402,7 @@ public class MgSettingsPage extends UniversalFragment {
             case PAGE_PROFILE: {
                 String fake = MgConfig.getFakeName();
                 items.add(UItem.asCheck(ID_SHOW_ID, org.telegram.messenger.MgLang.t("Profilda ID ko'rsatish")).setChecked(MgConfig.getBool("show_profile_id", true)));
+                items.add(UItem.asCheck(ID_EXACT_COUNT, org.telegram.messenger.MgLang.t("Obunachilar sonini to'liq ko'rsatish")).setChecked(MgConfig.getBool("exact_member_count", true)));
                 items.add(UItem.asButton(ID_FAKE_NAME, R.drawable.msg_openprofile, org.telegram.messenger.MgLang.t("Yolg'on ism"), fake == null || fake.isEmpty() ? org.telegram.messenger.MgLang.t("o'chirilgan") : fake));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("ID qatorini bossangiz, nusxalanadi. Yolg'on ism faqat sizning ekraningizda ko'rinadi (skrinshotlar uchun).")));
                 items.add(UItem.asButton(ID_MY_CARD, R.drawable.msg_qrcode, org.telegram.messenger.MgLang.t("Profil kartam (QR bilan)")));
@@ -867,6 +869,9 @@ public class MgSettingsPage extends UniversalFragment {
                 break;
             case ID_SHOW_ID:
                 toggle(view, "show_profile_id", true);
+                break;
+            case ID_EXACT_COUNT:
+                toggle(view, "exact_member_count", true);
                 break;
             case ID_FAKE_NAME:
                 MgHiddenSettingsActivity.open(this);
