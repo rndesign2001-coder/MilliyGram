@@ -33,7 +33,7 @@ object FreezeLog {
         sb.append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()))
             .append(" · ").append(blockedMs).append(" ms")
             .append(" · ").append(screen ?: "?").append('\n')
-        sb.append("MilliyGram ").append(BuildVars.BUILD_VERSION_STRING)
+        sb.append("MilliyGram ").append(org.telegram.messenger.MgUpdater.versionName()).append(" (Telegram ").append(BuildVars.BUILD_VERSION_STRING).append(')')
             .append(" · Android ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(") · ")
             .append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
             .append(" · heap ").append(heapUsedMb).append('/').append(heapMaxMb).append(" MB\n")

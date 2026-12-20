@@ -3757,13 +3757,16 @@ public class AndroidUtilities {
         if (uri == null) {
             return;
         }
-        try {
-            Intent mediaScanIntent = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE);
-            mediaScanIntent.setData(uri);
-            ApplicationLoader.applicationContext.sendBroadcast(mediaScanIntent);
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
+        // MilliyGram: a binder call that stalled the main thread for seconds on some phones (an ANR); it is fire-and-forget
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                Intent mediaScanIntent = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE);
+                mediaScanIntent.setData(uri);
+                ApplicationLoader.applicationContext.sendBroadcast(mediaScanIntent);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
     }
 
     private static File getAlbumDir(boolean secretChat) {

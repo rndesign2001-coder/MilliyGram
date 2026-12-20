@@ -2990,6 +2990,19 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         playMessage(messageObject);
     }
 
+    private long mgEndWindowStart;
+    private int mgEndCount;
+
+    /** More than 12 tracks ending within 3 s: the files can't play, stop instead of skipping on and on. */
+    private boolean mgInstantEndStorm() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - mgEndWindowStart > 3000) {
+            mgEndWindowStart = now;
+            mgEndCount = 0;
+        }
+        return ++mgEndCount > 12;
+    }
+
     private void playNextMessageWithoutOrder(boolean byStop) {
         ArrayList<MessageObject> currentPlayList = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
 
@@ -3920,7 +3933,18 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                             final boolean restored = restoreMusicPlaylistState();
                             if (!restored) {
                                 if (!playlist.isEmpty() && (playlist.size() > 1 || !messageObject.isVoice())) {
-                                    playNextMessageWithoutOrder(true);
+                                    // MilliyGram: a file that ends at once (broken) made play → ended → next → play recurse
+                                    // until the stack ran out; the next one now starts from the queue, and a storm of
+                                    // instant ends stops playback instead of spinning forever.
+                                    if (mgInstantEndStorm()) {
+                                        cleanupPlayer(true, true);
+                                    } else {
+                                        AndroidUtilities.runOnUIThread(() -> {
+                                            if (tag == playerNum) {
+                                                playNextMessageWithoutOrder(true);
+                                            }
+                                        });
+                                    }
                                 } else {
                                     cleanupPlayer(true, hasNoNextVoiceOrRoundVideoMessage(), messageObject.isVoice(), false);
                                 }

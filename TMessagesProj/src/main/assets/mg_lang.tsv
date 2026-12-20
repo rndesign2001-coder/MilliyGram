@@ -2117,3 +2117,4 @@ Xabarlar o'chirilganda ilova yopilib qolishi tuzatildi	Исправлен выл
 Kanal va guruhlarda obunachilar soni to'liq ko'rsatiladi: 129 593 obunachi	Точное число подписчиков в каналах и группах: 129 593 подписчика	Exact subscriber count in channels and groups: 129,593 subscribers
 Ilova ochilishida, rasm tahrirlashda va xabarlar o'chirilganda qotishlar tuzatildi	Исправлены зависания при запуске, редактировании фото и удалении сообщений	Fixed freezes at start-up, in photo editing and when messages are deleted
 Obunachilar sonini to'liq ko'rsatish	Показывать точное число подписчиков	Show the exact subscriber count
+Musiqa va ovozli xabarlar ketma-ket o'ynatilganda, galereyaga saqlashda va Web App'da qotishlar tuzatildi	Исправлены зависания при воспроизведении музыки и голосовых подряд, сохранении в галерею и в Web App	Fixed freezes when playing music and voice messages in a row, saving to the gallery and in Web Apps

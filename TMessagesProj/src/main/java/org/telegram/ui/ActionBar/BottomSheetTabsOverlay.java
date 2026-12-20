@@ -552,7 +552,10 @@ public class BottomSheetTabsOverlay extends View {
             @Override
             public void onAnimationEnd(Animator animation) {
                 View view = tab.webView != null ? tab.webView : tab.view2;
-                if (view != null && tab.previewBitmap == null && tab.viewWidth > 0 && tab.viewHeight > 0) {
+                // MilliyGram: the hardware copy blocks the main thread until the GPU has drawn the web view (an ANR on
+                // low-end phones); there the minimized tab simply has no snapshot.
+                final boolean mgLowEnd = org.telegram.messenger.SharedConfig.getDevicePerformanceClass() == org.telegram.messenger.SharedConfig.PERFORMANCE_CLASS_LOW;
+                if (view != null && tab.previewBitmap == null && tab.viewWidth > 0 && tab.viewHeight > 0 && !(mgLowEnd && tab.webView != null)) {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                         renderHardwareViewToBitmap(view, -tab.viewScroll, b -> {
                             tab.previewBitmap = b;
