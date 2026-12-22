@@ -355,6 +355,34 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         protected int getThemedColor(int key) {
             return Theme.getColor(key, resourcesProvider);
         }
+
+        /** MilliyGram: ro'yxat elementi — yumaloq plitka (ikonkasiz bo'lsa matn markazda) */
+        public void mgApplyTileStyle(boolean hasIcon) {
+            final int text = getThemedColor(Theme.key_dialogTextBlack);
+            setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(14),
+                    Theme.multAlpha(text, 0.06f), Theme.multAlpha(text, 0.14f)));
+            setPadding(dp(16), 0, dp(16), 0);
+            if (!hasIcon) {
+                LayoutParams lp = (LayoutParams) textView.getLayoutParams();
+                lp.gravity = Gravity.CENTER;
+                textView.setLayoutParams(lp);
+            }
+        }
+    }
+
+    /** MilliyGram: tasdiqlash tugmalari — yumaloq plitka (asosiysi biroz to'qroq) */
+    public static android.graphics.drawable.Drawable mgButtonBg(int color, Object tag) {
+        if (!mgTileItems()) {
+            return Theme.getRoundRectSelectorDrawable(dp(20), color);
+        }
+        boolean primary = tag instanceof Integer && (Integer) tag == Dialog.BUTTON_POSITIVE;
+        return Theme.createSimpleSelectorRoundRectDrawable(dp(14),
+                Theme.multAlpha(color, primary ? 0.14f : 0.07f), Theme.multAlpha(color, primary ? 0.26f : 0.16f));
+    }
+
+    /** MilliyGram uslubidagi plitkali ro'yxat yoqilganmi */
+    public static boolean mgTileItems() {
+        return org.telegram.messenger.MgConfig.getBool("mg_tile_dialogs", true);
     }
 
     public AlertDialog(Context context, int progressStyle) {
@@ -1078,10 +1106,16 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     continue;
                 }
                 AlertDialogCell cell = new AlertDialogCell(getContext(), resourcesProvider);
-                cell.setTextAndIcon(items[a], itemIcons != null ? itemIcons[a] : 0);
+                final int mgIcon = itemIcons != null ? itemIcons[a] : 0;
+                cell.setTextAndIcon(items[a], mgIcon);
                 cell.setTag(a);
                 itemViews.add(cell);
-                scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
+                if (mgTileItems()) {
+                    cell.mgApplyTileStyle(mgIcon != 0);
+                    scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50, 16, 0, 16, 8));
+                } else {
+                    scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
+                }
                 cell.setOnClickListener(v -> {
                     if (onClickListener != null) {
                         onClickListener.onClick(AlertDialog.this, (Integer) v.getTag());
@@ -1288,7 +1322,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        setBackground(mgButtonBg(color, getTag()));
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1298,7 +1332,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
                 textView.setText(positiveButtonText);
-                textView.setBackground(Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
+                textView.setBackground(mgButtonBg(getThemedColor(dialogButtonColorKey), textView.getTag()));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
                     buttonsLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, Gravity.FILL_HORIZONTAL));
@@ -1327,7 +1361,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        setBackground(mgButtonBg(color, getTag()));
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1339,7 +1373,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setEllipsize(TextUtils.TruncateAt.END);
                 textView.setSingleLine(true);
                 textView.setText(negativeButtonText.toString());
-                textView.setBackground(Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
+                textView.setBackground(mgButtonBg(getThemedColor(dialogButtonColorKey), textView.getTag()));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
                     buttonsLayout.addView(textView, 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, Gravity.FILL_HORIZONTAL));
@@ -1368,7 +1402,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        setBackground(mgButtonBg(color, getTag()));
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1380,7 +1414,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setEllipsize(TextUtils.TruncateAt.END);
                 textView.setSingleLine(true);
                 textView.setText(neutralButtonText.toString());
-                textView.setBackground(Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
+                textView.setBackground(mgButtonBg(getThemedColor(dialogButtonColorKey), textView.getTag()));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
                     buttonsLayout.addView(textView, 1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, Gravity.FILL_HORIZONTAL));
@@ -1409,7 +1443,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackgroundDrawable(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        setBackgroundDrawable(mgButtonBg(color, getTag()));
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1421,7 +1455,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setEllipsize(TextUtils.TruncateAt.END);
                 textView.setSingleLine(true);
                 textView.setText(negative2ButtonText.toString());
-                textView.setBackground(Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
+                textView.setBackground(mgButtonBg(getThemedColor(dialogButtonColorKey), textView.getTag()));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
                     buttonsLayout.addView(textView, 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, Gravity.FILL_HORIZONTAL));

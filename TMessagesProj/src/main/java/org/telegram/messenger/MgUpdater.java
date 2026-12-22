@@ -263,7 +263,7 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
-            "Menyu va dialoglardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi",
+            "Pastdan chiqadigan menyulardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi",
             "Xabar ostidagi tugmani bosib tursangiz, tugma matnini nusxalash mumkin",
             "Web App (mini-ilovalar) ochilganda qisqa qotish barcha telefonlarda tuzatildi",
             "Musiqa va ovozli xabarlar ketma-ket o'ynatilganda, galereyaga saqlashda va Web App'da qotishlar tuzatildi",
