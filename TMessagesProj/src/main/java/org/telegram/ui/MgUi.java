@@ -27,6 +27,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -96,6 +97,23 @@ public final class MgUi {
         v.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(v, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
         return row;
+    }
+
+    /** Dialog ichidagi oddiy ro'yxat qatori (rasmiy dialoglardagidek, fonsiz) */
+    public static TextView row(Context ctx, Theme.ResourcesProvider rp, CharSequence text, Runnable onClick) {
+        TextView b = new TextView(ctx);
+        b.setText(text);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        b.setTextColor(color(Theme.key_dialogTextBlack, rp));
+        b.setGravity(Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setPadding(dp(24), 0, dp(24), 0);
+        b.setBackground(Theme.createSelectorDrawable(color(Theme.key_dialogButtonSelector, rp), Theme.RIPPLE_MASK_ALL));
+        if (onClick != null) {
+            b.setOnClickListener(v -> onClick.run());
+        }
+        return b;
     }
 
     /** Dialog ichidagi yumaloq plitka tugma */

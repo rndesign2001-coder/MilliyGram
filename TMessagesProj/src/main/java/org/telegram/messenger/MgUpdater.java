@@ -263,10 +263,11 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Menyu va dialoglardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi",
+            "Xabar ostidagi tugmani bosib tursangiz, tugma matnini nusxalash mumkin",
             "Web App (mini-ilovalar) ochilganda qisqa qotish barcha telefonlarda tuzatildi",
             "Musiqa va ovozli xabarlar ketma-ket o'ynatilganda, galereyaga saqlashda va Web App'da qotishlar tuzatildi",
             "Kanal va guruhlarda obunachilar soni to'liq ko'rsatiladi: 129 593 obunachi",
-            "Ilova ochilishida, rasm tahrirlashda va xabarlar o'chirilganda qotishlar tuzatildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

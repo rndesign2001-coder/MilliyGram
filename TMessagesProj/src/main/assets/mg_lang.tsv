@@ -2119,3 +2119,6 @@ Ilova ochilishida, rasm tahrirlashda va xabarlar o'chirilganda qotishlar tuzatil
 Obunachilar sonini to'liq ko'rsatish	Показывать точное число подписчиков	Show the exact subscriber count
 Musiqa va ovozli xabarlar ketma-ket o'ynatilganda, galereyaga saqlashda va Web App'da qotishlar tuzatildi	Исправлены зависания при воспроизведении музыки и голосовых подряд, сохранении в галерею и в Web App	Fixed freezes when playing music and voice messages in a row, saving to the gallery and in Web Apps
 Web App (mini-ilovalar) ochilganda qisqa qotish barcha telefonlarda tuzatildi	Исправлено короткое зависание при открытии Web App на всех телефонах	Fixed a short freeze when opening Web Apps on all phones
+Tugma matnini nusxalash	Копировать текст кнопки	Copy button text
+Menyu va dialoglardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi	Пункты меню и диалогов снова выглядят как простой чистый список, без формы кнопок	Menu and dialog items are a plain, clean list again, without button shapes
+Xabar ostidagi tugmani bosib tursangiz, tugma matnini nusxalash mumkin	Удерживайте кнопку под сообщением, чтобы скопировать её текст	Hold a button under a message to copy its text

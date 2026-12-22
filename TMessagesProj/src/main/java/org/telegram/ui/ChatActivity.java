@@ -38785,6 +38785,11 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void openClickableLink(CharacterStyle url, String str, boolean longPress, final ChatMessageCell cell, final MessageObject messageObject, boolean forceNoIV) {
+        openClickableLink(url, str, longPress, cell, messageObject, forceNoIV, null);
+    }
+
+    /** @param buttonText MilliyGram: the inline button's own text, offered for copying in the long-press menu */
+    private void openClickableLink(CharacterStyle url, String str, boolean longPress, final ChatMessageCell cell, final MessageObject messageObject, boolean forceNoIV, String buttonText) {
         if (longPress) {
             if (str.startsWith("@")) {
                 if (cell != null) {
@@ -38808,7 +38813,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 final int finalTimestamp = timestamp;
                 boolean noforwards = isPeerNoForwards() || (messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.noforwards);
-                builder.setItems(noforwards ? new CharSequence[] {LocaleController.getString(R.string.Open)} : new CharSequence[]{LocaleController.getString(R.string.Open), LocaleController.getString(R.string.Copy)}, (dialog, which) -> {
+                builder.setItems(noforwards ? new CharSequence[] {LocaleController.getString(R.string.Open)} : new CharSequence[]{LocaleController.getString(R.string.Open), LocaleController.getString(R.string.Copy), TextUtils.isEmpty(buttonText) ? null : org.telegram.messenger.MgLang.t("Tugma matnini nusxalash")}, (dialog, which) -> {
                     if (which == 0) {
                         if (str.startsWith("video?")) {
                             didPressMessageUrl(url, false, messageObject, cell);
@@ -38816,6 +38821,8 @@ public class ChatActivity extends BaseFragment implements
                             logSponsoredClicked(messageObject, false, false);
                             openClickableLink(url, str, false, cell, messageObject, true);
                         }
+                    } else if (which == 2) {
+                        mgCopyButtonText(buttonText);
                     } else if (which == 1) {
                         if (str.startsWith("video?") && messageObject != null && !messageObject.scheduled) {
                             MessageObject messageObject1 = messageObject;
@@ -42892,15 +42899,30 @@ public class ChatActivity extends BaseFragment implements
             }
 
             if (buttonTypeCopy != null) {
-                didLongPressCopyButton(buttonTypeCopy.copy_text);
+                didLongPressCopyButton(buttonTypeCopy.copy_text, mgButtonText(button));
                 return;
             }
             if (buttonTypeUrl != null) {
-                openClickableLink(null, buttonTypeUrl.url, true, cell, cell.getMessageObject(), false);
+                openClickableLink(null, buttonTypeUrl.url, true, cell, cell.getMessageObject(), false, mgButtonText(button));
                 try {
                     cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                 } catch (Exception ignore) {}
+                return;
             }
+            // MilliyGram: the other buttons have nothing to open or copy but their own text
+            final MessageObject buttonMessage = cell.getMessageObject();
+            final String buttonText = mgButtonText(button);
+            if (TextUtils.isEmpty(buttonText) || isPeerNoForwards() || buttonMessage != null && buttonMessage.messageOwner != null && buttonMessage.messageOwner.noforwards) {
+                return;
+            }
+            BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false, themeDelegate);
+            builder.setTitle(buttonText);
+            builder.setTitleMultipleLines(true);
+            builder.setItems(new CharSequence[] { org.telegram.messenger.MgLang.t("Tugma matnini nusxalash") }, (dialog, which) -> mgCopyButtonText(buttonText));
+            showDialog(builder.create());
+            try {
+                cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            } catch (Exception ignore) {}
         }
 
         @Override
@@ -47332,14 +47354,28 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    public void didLongPressCopyButton(String text) {
+    /** The button's text; getText() is null for rich buttons with formatting, so that is flattened here */
+    private static String mgButtonText(TL_keyboard.KeyboardButtonProto button) {
+        final String plain = button.getText();
+        if (plain != null) {
+            return plain;
+        }
+        final TL_iv.RichText rich = button instanceof TL_keyboard.PageButton ? ((TL_keyboard.PageButton) button).text :
+            button instanceof TL_iv.textButton ? ((TL_iv.textButton) button).text : null;
+        return rich == null ? null : org.telegram.ui.iv.RichTextStyle.plainOf(rich);
+    }
+
+    private void mgCopyButtonText(String text) {
+        AndroidUtilities.addToClipboard(text);
+        BulletinFactory.of(ChatActivity.this).createCopyBulletin(formatString(R.string.ExactTextCopied, text)).show();
+    }
+
+    public void didLongPressCopyButton(String text, String buttonText) {
         BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false, themeDelegate);
         builder.setTitle(text);
         builder.setTitleMultipleLines(true);
-        builder.setItems(new CharSequence[] { getString(R.string.Copy) }, (dialog, which) -> {
-            AndroidUtilities.addToClipboard(text);
-            BulletinFactory.of(ChatActivity.this).createCopyBulletin(formatString(R.string.ExactTextCopied, text)).show();
-        });
+        builder.setItems(new CharSequence[] { getString(R.string.Copy), TextUtils.isEmpty(buttonText) || TextUtils.equals(text, buttonText) ? null : org.telegram.messenger.MgLang.t("Tugma matnini nusxalash") },
+            (dialog, which) -> mgCopyButtonText(which == 1 ? buttonText : text));
         showDialog(builder.create());
     }
 

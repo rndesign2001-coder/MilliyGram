@@ -195,7 +195,7 @@ public class MgChatMenu {
         }
     }
 
-    /** "Xabarga tez o'tish" oynasi — MilliyGram uslubidagi plitkali dialog */
+    /** "Xabarga tez o'tish" oynasi — MilliyGram uslubidagi dialog */
     public static void showQuickJump(BaseFragment f, Runnable first, Runnable up, Runnable down, Runnable byDate,
                                      org.telegram.messenger.Utilities.Callback<Integer> byId) {
         Context ctx = f.getParentActivity();
@@ -206,7 +206,7 @@ public class MgChatMenu {
         final org.telegram.ui.ActionBar.AlertDialog[] dialog = new org.telegram.ui.ActionBar.AlertDialog[1];
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(4), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
+        box.setPadding(0, 0, 0, AndroidUtilities.dp(4));
         String[] names = {MgLang.t("Eng birinchisiga o'tish"), MgLang.t("Tepaga tez chiqish"),
                 MgLang.t("Pastga tez tushish"), MgLang.t("Sana bo'yicha o'tish")};
         Runnable[] actions = {first, up, down, byDate};
@@ -216,12 +216,12 @@ public class MgChatMenu {
             }
             final Runnable a = actions[i];
             final boolean keepOpen = i == 1; // tepaga chiqishni ketma-ket bosish mumkin
-            box.addView(MgUi.tile(ctx, rp, names[i], () -> {
+            box.addView(MgUi.row(ctx, rp, names[i], () -> {
                 if (!keepOpen && dialog[0] != null) {
                     dialog[0].dismiss();
                 }
                 a.run();
-            }), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52, 0, 0, 0, 10));
+            }), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
         }
         if (byId != null) {
             TextView label = new TextView(ctx);
@@ -242,7 +242,7 @@ public class MgChatMenu {
             input.setLineColors(Theme.getColor(Theme.key_dialogInputField, rp), Theme.getColor(Theme.key_dialogInputFieldActivated, rp), Theme.getColor(Theme.key_text_RedBold, rp));
             input.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
             input.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(8));
-            box.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 0, 24, 12));
+            box.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 44, 0, 44, 12));
             final Runnable go = () -> {
                 int id;
                 try {
@@ -264,7 +264,7 @@ public class MgChatMenu {
                 return true;
             });
             box.addView(MgUi.accentTile(ctx, rp, MgLang.t("Tezda o'tish"), go),
-                    LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52, 0, 0, 0, 6));
+                    LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 20, 0, 20, 6));
         }
         org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(ctx, rp);
         builder.setTitle(MgLang.t("Xabarga tezda o'tish"));
