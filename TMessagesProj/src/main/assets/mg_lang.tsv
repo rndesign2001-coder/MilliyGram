@@ -2122,3 +2122,4 @@ Web App (mini-ilovalar) ochilganda qisqa qotish barcha telefonlarda tuzatildi	И
 Tugma matnini nusxalash	Копировать текст кнопки	Copy button text
 Pastdan chiqadigan menyulardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi	Пункты нижних меню снова выглядят как простой чистый список, без формы кнопок	Bottom menu items are a plain, clean list again, without button shapes
 Xabar ostidagi tugmani bosib tursangiz, tugma matnini nusxalash mumkin	Удерживайте кнопку под сообщением, чтобы скопировать её текст	Hold a button under a message to copy its text
+Ilovadan chiqishda (fonga o'tishda) sekin xotirali telefonlarda qotish tuzatildi	Исправлено зависание при сворачивании приложения на телефонах с медленной памятью	Fixed a freeze when leaving the app on phones with slow storage

@@ -4145,7 +4145,11 @@ void ConnectionsManager::pauseNetwork() {
             engineSetOnline(false);
         });
     }
-    saveConfig();
+    // MilliyGram: this is called from onPause() on the main thread, and writing the file (with fsync) took more than
+    // 5 s on a slow storage: an ANR. The network thread is the one that writes the config everywhere else.
+    scheduleTask([&] {
+        saveConfig();
+    });
 }
 
 void ConnectionsManager::setNetworkAvailable(bool value, int32_t type, bool slow) {
