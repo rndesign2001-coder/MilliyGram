@@ -281,22 +281,11 @@ public class ApplicationLoader extends Application {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             UserConfig.getInstance(a).loadConfig();
         }
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (!UserConfig.mgShouldInit(a)) {
-                continue; // MilliyGram: bo'sh uya — hech narsa yaratilmaydi
-            }
-            MessagesController.getInstance(a);
-            if (a == 0) {
-                SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(a).getCurrentTime() + "__";
-            } else {
-                ConnectionsManager.getInstance(a);
-            }
-            TLRPC.User user = UserConfig.getInstance(a).getCurrentUser();
-            if (user != null) {
-                MessagesController.getInstance(a).putUser(user, true);
-                SendMessagesHelper.getInstance(a).checkUnsentMessages();
-                FeedReports.resume(a);
-            }
+        // MilliyGram: the account on screen (and slot 0, which holds the app's settings) now; every other one in a loop turn
+        // of its own, so that with many accounts the main thread still answers between them.
+        initAccount(0);
+        if (UserConfig.selectedAccount != 0) {
+            initAccount(UserConfig.selectedAccount);
         }
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
@@ -306,12 +295,20 @@ public class ApplicationLoader extends Application {
         }
 
         MediaController.getInstance();
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (!UserConfig.mgShouldInit(a)) {
-                continue;
+        final int selected = UserConfig.selectedAccount;
+        initAccountServices(0);
+        if (selected != 0) {
+            initAccountServices(selected);
+        }
+        for (int a = 1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a == selected || !UserConfig.mgShouldInit(a)) {
+                continue; // MilliyGram: bo'sh uya — hech narsa yaratilmaydi
             }
-            ContactsController.getInstance(a).checkAppAccount();
-            DownloadController.getInstance(a);
+            final int account = a;
+            AndroidUtilities.runOnUIThread(() -> {
+                initAccount(account);
+                initAccountServices(account);
+            });
         }
         BillingController.getInstance().startConnection();
         // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
@@ -320,7 +317,27 @@ public class ApplicationLoader extends Application {
             org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext);
             org.telegram.ui.Dictation.DictationLid.ensureOnStartup(applicationContext);
         }), 3000);
-        postInitDone.countDown(); // MilliyGram: see awaitPostInit
+        AndroidUtilities.runOnUIThread(postInitDone::countDown); // MilliyGram: see awaitPostInit; after the accounts above
+    }
+
+    private static void initAccount(int a) {
+        MessagesController.getInstance(a);
+        if (a == 0) {
+            SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(a).getCurrentTime() + "__";
+        } else {
+            ConnectionsManager.getInstance(a);
+        }
+        TLRPC.User user = UserConfig.getInstance(a).getCurrentUser();
+        if (user != null) {
+            MessagesController.getInstance(a).putUser(user, true);
+            SendMessagesHelper.getInstance(a).checkUnsentMessages();
+            FeedReports.resume(a);
+        }
+    }
+
+    private static void initAccountServices(int a) {
+        ContactsController.getInstance(a).checkAppAccount();
+        DownloadController.getInstance(a);
     }
 
     public ApplicationLoader() {
@@ -351,18 +368,7 @@ public class ApplicationLoader extends Application {
         } catch (Throwable e) {
             FileLog.e(e);
         }
-        // MilliyGram: the first text field on screen starts Android's spell checker, which loads ICU's sentence rules on the
-        // main thread (2 s on slow phones). Loading them here, off the main thread, leaves only a cached copy to clone.
-        new Thread(() -> {
-            try {
-                java.util.Locale[] locales = {java.util.Locale.getDefault(), java.util.Locale.ENGLISH, new java.util.Locale("ru"), new java.util.Locale("uz")};
-                for (java.util.Locale l : locales) {
-                    java.text.BreakIterator.getSentenceInstance(l);
-                    java.text.BreakIterator.getWordInstance(l);
-                }
-            } catch (Throwable ignore) {
-            }
-        }, "mg-icu-warmup").start();
+        MgStartup.begin(applicationContext == null ? this : applicationContext); // MilliyGram: the settings files, off the main thread
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
@@ -409,6 +415,7 @@ public class ApplicationLoader extends Application {
             public void onActivityStarted(Activity activity) {
                 boolean wasInBackground = isBackground();
                 super.onActivityStarted(activity);
+                warmUpIcu();
                 if (wasInBackground) {
                     ensureCurrentNetworkGet(true);
                     SimBindController.onAppForeground();
@@ -434,9 +441,16 @@ public class ApplicationLoader extends Application {
 
         applicationHandler = new Handler(applicationContext.getMainLooper());
 
-        AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
+        MgStartup.whenWarm(ApplicationLoader::startPushService); // MilliyGram: it reads settings, and starts a controller
 
-        LauncherIconController.tryFixLauncherIconIfNeeded();
+        // MilliyGram: calls to the system for every icon, they can take long at start-up
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                LauncherIconController.tryFixLauncherIconIfNeeded();
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        });
         ProxyRotationController.init();
 
         Thread historyWarmup = new Thread(() -> {
@@ -451,7 +465,31 @@ public class ApplicationLoader extends Application {
         }, "mg-history-warmup");
         historyWarmup.setDaemon(true);
         historyWarmup.setPriority(Thread.MIN_PRIORITY);
-        historyWarmup.start();
+        // MilliyGram: after the settings are read. This slow thread took an account's lock before, and the main one waited for it.
+        MgStartup.whenWarm(historyWarmup::start);
+    }
+
+    /**
+     * MilliyGram: the first text field on screen starts Android's spell checker, which loads ICU's sentence rules on the
+     * main thread (2 s on slow phones). Loading them here, off the main thread, leaves only a cached copy to clone. Only
+     * when a screen is opened: a push in the background needs the processor for other things.
+     */
+    private static boolean icuWarmedUp;
+    private static void warmUpIcu() {
+        if (icuWarmedUp) {
+            return;
+        }
+        icuWarmedUp = true;
+        new Thread(() -> {
+            try {
+                java.util.Locale[] locales = {java.util.Locale.getDefault(), java.util.Locale.ENGLISH, new java.util.Locale("ru"), new java.util.Locale("uz")};
+                for (java.util.Locale l : locales) {
+                    java.text.BreakIterator.getSentenceInstance(l);
+                    java.text.BreakIterator.getWordInstance(l);
+                }
+            } catch (Throwable ignore) {
+            }
+        }, "mg-icu-warmup").start();
     }
 
     private final Runnable debugEverySecondChecks = () -> AndroidUtilities.runOnUIThread(() -> {

@@ -18,7 +18,8 @@ public class NotificationsService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        ApplicationLoader.postInitApplication();
+        // MilliyGram: the system restarts this service in the background; it doesn't need the app started at once
+        MgStartup.whenWarm(ApplicationLoader::postInitApplication);
     }
 
     @Override

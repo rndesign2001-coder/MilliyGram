@@ -818,7 +818,7 @@ public class TLRPC {
 
             if (allowStripedThumbs && stripped_thumb != null) {
                 try {
-                    strippedBitmap = new BitmapDrawable(ImageLoader.getStrippedPhotoBitmap(stripped_thumb, "b"));
+                    strippedBitmap = ImageLoader.getStrippedDrawable(stripped_thumb);
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }
@@ -909,7 +909,7 @@ public class TLRPC {
             if (hasFlag(flags, FLAG_1)) {
                 stripped_thumb = stream.readByteArray(exception);
                 try {
-                    strippedBitmap = new BitmapDrawable(ImageLoader.getStrippedPhotoBitmap(stripped_thumb, "b"));
+                    strippedBitmap = ImageLoader.getStrippedDrawable(stripped_thumb);
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }
@@ -32641,7 +32641,7 @@ public class TLRPC {
             if (hasFlag(flags, FLAG_1)) {
                 stripped_thumb = stream.readByteArray(exception);
                 try {
-                    strippedBitmap = new BitmapDrawable(ImageLoader.getStrippedPhotoBitmap(stripped_thumb, "b"));
+                    strippedBitmap = ImageLoader.getStrippedDrawable(stripped_thumb);
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }
@@ -32743,7 +32743,7 @@ public class TLRPC {
 
             if (stripped_thumb != null) {
                 try {
-                    strippedBitmap = new BitmapDrawable(ImageLoader.getStrippedPhotoBitmap(stripped_thumb, "b"));
+                    strippedBitmap = ImageLoader.getStrippedDrawable(stripped_thumb);
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }

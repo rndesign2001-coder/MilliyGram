@@ -263,11 +263,11 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Ilova tezroq ochiladi: sozlamalar va profil rasmi endi asosiy oqimni to'xtatmaydi",
+            "Bildirishnoma kelganda sekin telefonlarda \"Ilova javob bermayapti\" xatosi kamaytirildi",
+            "Bir nechta akkaunt ulanganda ilova ochilishi yengillashtirildi",
             "Ilovadan chiqishda (fonga o'tishda) sekin xotirali telefonlarda qotish tuzatildi",
             "Pastdan chiqadigan menyulardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi",
-            "Xabar ostidagi tugmani bosib tursangiz, tugma matnini nusxalash mumkin",
-            "Web App (mini-ilovalar) ochilganda qisqa qotish barcha telefonlarda tuzatildi",
-            "Musiqa va ovozli xabarlar ketma-ket o'ynatilganda, galereyaga saqlashda va Web App'da qotishlar tuzatildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

@@ -1837,6 +1837,32 @@ public class ImageLoader {
         return strippedPhotoFallbackBitmap;
     }
 
+    /** MilliyGram: the thread that is reading the account's own user now, it gets the photo's preview a moment later. */
+    static volatile Thread skipStrippedOnThread;
+
+    /** The small blurred preview that comes with a user or a chat. Null when it is loaded later. */
+    public static BitmapDrawable getStrippedDrawable(byte[] photoBytes) {
+        if (skipStrippedOnThread == Thread.currentThread()) {
+            return null;
+        }
+        return new BitmapDrawable(getStrippedPhotoBitmap(photoBytes, "b"));
+    }
+
+    static void loadStrippedLater(TLRPC.User user) {
+        final TLRPC.UserProfilePhoto photo = user == null ? null : user.photo;
+        if (photo == null || photo.stripped_thumb == null || photo.strippedBitmap != null) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                final BitmapDrawable drawable = new BitmapDrawable(getStrippedPhotoBitmap(photo.stripped_thumb, "b"));
+                AndroidUtilities.runOnUIThread(() -> photo.strippedBitmap = drawable);
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
     public static Bitmap getStrippedPhotoBitmap(byte[] photoBytes, String filter) {
         if (photoBytes == null || photoBytes.length < 3) {
             return getStrippedPhotoFallbackBitmap();

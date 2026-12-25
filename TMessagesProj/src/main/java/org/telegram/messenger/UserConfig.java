@@ -307,7 +307,8 @@ public class UserConfig extends BaseController {
             if (configLoaded) {
                 return;
             }
-            SharedPreferences preferences = getPreferences();
+            // MilliyGram: most of the 30 slots are empty, no file is opened for each of them
+            SharedPreferences preferences = MgStartup.configFor(this, currentAccount);
             if (currentAccount == 0) {
                 selectedAccount = preferences.getInt("selectedAccount", 0);
                 // MilliyGram: asosiy akkaunt ilova ochilganda tanlanadi
@@ -394,8 +395,15 @@ public class UserConfig extends BaseController {
                 byte[] bytes = Base64.decode(string, Base64.DEFAULT);
                 if (bytes != null) {
                     SerializedData data = new SerializedData(bytes);
-                    currentUser = TLRPC.User.TLdeserialize(data, data.readInt32(false), false);
+                    // MilliyGram: without decoding and blurring the photo's preview here, on the main thread
+                    ImageLoader.skipStrippedOnThread = Thread.currentThread();
+                    try {
+                        currentUser = TLRPC.User.TLdeserialize(data, data.readInt32(false), false);
+                    } finally {
+                        ImageLoader.skipStrippedOnThread = null;
+                    }
                     data.cleanup();
+                    ImageLoader.loadStrippedLater(currentUser);
                 }
             }
             if (currentUser != null) {
