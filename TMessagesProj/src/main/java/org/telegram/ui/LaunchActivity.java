@@ -347,6 +347,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     private Intent passcodeSaveIntent;
     private boolean passcodeSaveIntentIsNew;
+
+    /** MilliyGram: copies of the files another app shared, made off the main thread. Null value: could not be copied. */
+    private HashMap<Uri, String> mgSharedCopies;
+    /** The shared files the intent handled now still needs copies of. */
+    private final ArrayList<Uri> mgSharedPending = new ArrayList<>();
+    /** Changes with every share, so that a cancelled or replaced one does not open later. */
+    private volatile int mgSharedToken;
     private boolean passcodeSaveIntentIsRestore;
 
     private boolean tabletFullSize;
@@ -1544,6 +1551,66 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         return overlayPasscodeViews.isEmpty() && this.passcodeDialog != null ? passcodeView == this.passcodeDialog.passcodeView : overlayPasscodeViews.get(overlayPasscodeViews.size() - 1) == passcodeView;
     }
 
+    /** MilliyGram: the copy of a shared file; when there is none yet, the file is queued for {@link #mgCopySharedFiles}. */
+    private String mgSharedCopy(Uri uri) {
+        if (mgSharedCopies != null && mgSharedCopies.containsKey(uri)) {
+            return mgSharedCopies.get(uri);
+        }
+        mgSharedPending.add(uri);
+        return null;
+    }
+
+    /**
+     * MilliyGram: a file shared from another app was copied on the main thread, and a big one froze the screen (ANR).
+     * It is copied on a thread of its own now, and then the same intent is handled again with the copies ready. Until then
+     * the app opens as usual, as if nothing was shared.
+     */
+    private void mgCopySharedFiles(Intent intent) {
+        photoPathsArray = null;
+        videoPath = null;
+        voicePath = null;
+        sendingText = null;
+        documentsPathsArray = null;
+        documentsOriginalPathsArray = null;
+        documentsMimeType = null;
+        documentsUrisArray = null;
+        exportingChatUri = null;
+
+        final Intent again = new Intent(intent); // the action of the original one is cleared after it is handled
+        final ArrayList<Uri> uris = new ArrayList<>(mgSharedPending);
+        mgSharedPending.clear();
+        final int token = ++mgSharedToken;
+        final AlertDialog progressDialog = new AlertDialog(this, AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setOnCancelListener(dialog -> {
+            if (token == mgSharedToken) {
+                mgSharedToken++;
+            }
+        });
+        progressDialog.showDelayed(300);
+        final Thread thread = new Thread(() -> {
+            final HashMap<Uri, String> copies = new HashMap<>();
+            for (int i = 0; i < uris.size() && token == mgSharedToken; i++) {
+                final Uri uri = uris.get(i);
+                if (!copies.containsKey(uri)) {
+                    copies.put(uri, MediaController.copyFileToCache(uri, "file"));
+                }
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    progressDialog.dismiss();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+                if (token != mgSharedToken || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                mgSharedCopies = copies;
+                handleIntent(again, true, false, false, null, true, false);
+            });
+        }, "mg-shared-copy");
+        thread.start();
+    }
+
     private boolean handleIntent(Intent intent, boolean isNew, boolean restore, boolean fromPassword) {
         return handleIntent(intent, isNew, restore, fromPassword, null, true, false);
     }
@@ -1639,6 +1706,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         importingStickersEmoji = null;
         importingStickersSoftware = null;
 
+        mgSharedPending.clear();
         if ((flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
             if (intent != null && intent.getAction() != null && !restore) {
                 if (Intent.ACTION_SEND.equals(intent.getAction())) {
@@ -1760,7 +1828,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                     if (exportingChatUri == null) {
                                         path = AndroidUtilities.getPath(uri);
                                         if (!BuildVars.NO_SCOPED_STORAGE) {
-                                            path = MediaController.copyFileToCache(uri, "file");
+                                            path = mgSharedCopy(uri);
                                         }
                                         if (path != null) {
                                             if (path.startsWith("file:")) {
@@ -1795,6 +1863,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     if (error) {
                         Toast.makeText(this, LocaleController.getString(R.string.UnsupportedContent), Toast.LENGTH_SHORT).show();
                     }
+                    if (!mgSharedPending.isEmpty()) {
+                        dialogId = 0;
+                        mgCopySharedFiles(intent);
+                    }
+                    mgSharedCopies = null;
                 } else if ("org.telegram.messenger.CREATE_STICKER_PACK".equals(intent.getAction())) {
                     try {
                         importingStickers = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
@@ -1897,7 +1970,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                         }
                                     }
                                     if (!BuildVars.NO_SCOPED_STORAGE) {
-                                        path = MediaController.copyFileToCache(uri, "file");
+                                        path = mgSharedCopy(uri);
                                     }
                                     if (path != null) {
                                         if (path.startsWith("file:")) {
@@ -1928,6 +2001,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     if (error) {
                         Toast.makeText(this, LocaleController.getString(R.string.UnsupportedContent), Toast.LENGTH_SHORT).show();
                     }
+                    if (!mgSharedPending.isEmpty()) {
+                        mgCopySharedFiles(intent);
+                    }
+                    mgSharedCopies = null;
                 } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
                     Uri data = intent.getData();
 

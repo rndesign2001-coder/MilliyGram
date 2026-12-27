@@ -7884,7 +7884,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             canShowStoryHint = false;
             storyHint.show();
         }
-        AndroidUtilities.runOnUIThread(this::createSearchViewPager, 200);
+        // MilliyGram: only prepared ahead, so when the main thread has nothing else to do. Opening the search creates it anyway.
+        AndroidUtilities.runOnUIThread(() -> android.os.Looper.myQueue().addIdleHandler(() -> {
+            createSearchViewPager();
+            return false;
+        }), 200);
     }
 
     private void showArchiveHelp() {
