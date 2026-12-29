@@ -479,7 +479,7 @@ JNIEXPORT int Java_org_telegram_messenger_Utilities_needInvert(JNIEnv *env, jcla
     return hasAlpha && matching / total > 0.85;
 }
 
-JNIEXPORT void Java_org_telegram_messenger_Utilities_blurBitmap(JNIEnv *env, jclass clazz, jobject bitmap, jint radius) {
+JNIEXPORT void Java_org_telegram_messenger_Utilities_blurBitmapNative(JNIEnv *env, jclass clazz, jobject bitmap, jint radius) {
     if (!bitmap) {
         return;
     }
@@ -495,12 +495,22 @@ JNIEXPORT void Java_org_telegram_messenger_Utilities_blurBitmap(JNIEnv *env, jcl
     if (!width || !height || !stride) {
         return;
     }
+    // MilliyGram: only what the code below can read. Another format (a grey one has 1 byte per pixel) was taken for
+    // 4 bytes per pixel, and the blur ran past the end of its memory.
+    const bool is565 = info.format == ANDROID_BITMAP_FORMAT_RGB_565;
+    if ((!is565 && info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) || stride < width * (is565 ? 2 : 4)) {
+        return;
+    }
 
     void *pixels = nullptr;
     if (AndroidBitmap_lockPixels(env, bitmap, &pixels) < 0) {
         return;
     }
-    if (stride == width * 2) {
+    if (pixels == nullptr) {
+        AndroidBitmap_unlockPixels(env, bitmap);
+        return;
+    }
+    if (is565) {
         if (radius <= 3) {
             fastBlur565(width, height, stride, (uint8_t *) pixels, radius);
         } else {

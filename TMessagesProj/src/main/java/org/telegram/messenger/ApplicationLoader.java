@@ -412,6 +412,12 @@ public class ApplicationLoader extends Application {
         }
         new ForegroundDetector(this) {
             @Override
+            public void onActivityCreated(Activity activity, android.os.Bundle savedInstanceState) {
+                super.onActivityCreated(activity, savedInstanceState);
+                warmUpTextFields();
+            }
+
+            @Override
             public void onActivityStarted(Activity activity) {
                 boolean wasInBackground = isBackground();
                 super.onActivityStarted(activity);
@@ -475,6 +481,28 @@ public class ApplicationLoader extends Application {
      * when a screen is opened: a push in the background needs the processor for other things.
      */
     private static boolean icuWarmedUp;
+    private static boolean textFieldsWarmedUp;
+
+    /**
+     * MilliyGram: the first text field (the search one, on the chat list) reads Android's text selection settings from
+     * another process, on the main thread. Reading any of them brings all to this process's memory.
+     */
+    private static void warmUpTextFields() {
+        if (textFieldsWarmedUp || Build.VERSION.SDK_INT < 26) {
+            return;
+        }
+        textFieldsWarmedUp = true;
+        new Thread(() -> {
+            try {
+                android.view.textclassifier.TextClassificationManager manager = applicationContext.getSystemService(android.view.textclassifier.TextClassificationManager.class);
+                if (manager != null) {
+                    manager.getTextClassifier();
+                }
+            } catch (Throwable ignore) {
+            }
+        }, "mg-text-warmup").start();
+    }
+
     private static void warmUpIcu() {
         if (icuWarmedUp) {
             return;

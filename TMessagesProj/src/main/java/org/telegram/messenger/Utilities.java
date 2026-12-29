@@ -63,7 +63,20 @@ public class Utilities {
         }
     }
 
-    public native static void blurBitmap(Object bitmap, int radius);
+    private native static void blurBitmapNative(Object bitmap, int radius);
+
+    /** MilliyGram: a bitmap without memory of its own crashes the app in native code, so it is checked here. */
+    public static void blurBitmap(Object bitmap, int radius) {
+        if (!(bitmap instanceof android.graphics.Bitmap)) {
+            return;
+        }
+        final android.graphics.Bitmap b = (android.graphics.Bitmap) bitmap;
+        if (b.isRecycled() || android.os.Build.VERSION.SDK_INT >= 26 && b.getConfig() == android.graphics.Bitmap.Config.HARDWARE) {
+            return;
+        }
+        blurBitmapNative(b, radius);
+    }
+
     public native static int needInvert(Object bitmap);
     public native static void calcCDT(ByteBuffer hsvBuffer, int width, int height, ByteBuffer buffer, ByteBuffer calcBuffer);
     private native static void aesIgeEncryption(ByteBuffer buffer, byte[] key, byte[] iv, boolean encrypt, int offset, int length);

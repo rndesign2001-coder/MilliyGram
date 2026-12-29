@@ -146,6 +146,15 @@ public final class CallAudioDevice {
         samplesCallback = callback;
     }
 
+    /**
+     * Native code asks this right after it stopped the playout or the recording: true if the audio thread was still
+     * inside the native module when waiting for it ended, so the module may not be destroyed.
+     */
+    @Keep
+    static boolean isAudioThreadLeftInNative() {
+        return JavaAudioDeviceModule.takeStoppedWithThreadInNative();
+    }
+
     // ---- the sdk Java module, created by native code (CallAudioDeviceModule.cpp) on a tgcalls thread
 
     /**

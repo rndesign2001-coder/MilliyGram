@@ -2127,3 +2127,5 @@ Ilova tezroq ochiladi: sozlamalar va profil rasmi endi asosiy oqimni to'xtatmayd
 Bildirishnoma kelganda sekin telefonlarda "Ilova javob bermayapti" xatosi kamaytirildi	Реже появляется ошибка «Приложение не отвечает» при получении уведомлений на медленных телефонах	Fewer "App isn't responding" errors when a notification arrives on slow phones
 Bir nechta akkaunt ulanganda ilova ochilishi yengillashtirildi	Запуск с несколькими аккаунтами стал легче	Starting the app with several accounts is lighter
 Boshqa ilovadan katta fayl ulashilganda ekran qotmaydi	Экран больше не зависает, когда из другого приложения отправляют большой файл	The screen no longer freezes when a large file is shared from another app
+Qo'ng'iroq tugaganda ilova yopilib qolishi tuzatildi	Исправлено закрытие приложения в конце звонка	Fixed the app closing at the end of a call
+Sekin telefonlarda ilova ochilishi yengillashtirildi	Запуск приложения на медленных телефонах стал легче	The app starts more lightly on slow phones

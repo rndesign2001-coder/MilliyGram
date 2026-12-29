@@ -88,6 +88,32 @@ public class Browser {
         return customTabsSession;
     }
 
+    /** MilliyGram: finds the browser off the main thread, then runs the callback on the main one, a little later. */
+    public static void prepareCustomTabs(Runnable done) {
+        AndroidUtilities.runOnUIThread(() -> {
+            if (customTabsClient != null || !TextUtils.isEmpty(customTabsPackageToBind)) {
+                done.run();
+                return;
+            }
+            Utilities.globalQueue.postRunnable(() -> {
+                String found = null;
+                try {
+                    found = CustomTabsHelper.getPackageNameToUse(ApplicationLoader.applicationContext);
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+                if (TextUtils.isEmpty(found)) {
+                    return;
+                }
+                final String name = found;
+                AndroidUtilities.runOnUIThread(() -> {
+                    customTabsPackageToBind = name;
+                    done.run();
+                });
+            });
+        }, 1000);
+    }
+
     public static void bindCustomTabsService(Activity activity) {
         Activity currentActivity = currentCustomTabsActivity == null ? null : currentCustomTabsActivity.get();
         if (currentActivity != null && currentActivity != activity) {

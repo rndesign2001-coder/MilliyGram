@@ -26,6 +26,23 @@ import org.webrtc.Logging;
  * android.media.AudioTrack as output.
  */
 public class JavaAudioDeviceModule implements AudioDeviceModule {
+  // MilliyGram: the thread that stopped the playout or the recording while the audio thread was still inside native
+  // code (the join timed out). The native module must outlive that audio thread, see CallAudioDeviceModule.cpp.
+  private static volatile Thread stoppedWithThreadInNative;
+
+  static void onStoppedWithThreadInNative() {
+    stoppedWithThreadInNative = Thread.currentThread();
+  }
+
+  /** Asked by the thread that has just stopped the playout or the recording; true once per such stop. */
+  public static boolean takeStoppedWithThreadInNative() {
+    if (stoppedWithThreadInNative != Thread.currentThread()) {
+      return false;
+    }
+    stoppedWithThreadInNative = null;
+    return true;
+  }
+
   private static final String TAG = "JavaAudioDeviceModule";
 
   public static Builder builder(Context context) {

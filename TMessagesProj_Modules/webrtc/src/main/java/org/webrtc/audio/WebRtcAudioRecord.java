@@ -117,6 +117,8 @@ class WebRtcAudioRecord {
    */
   private class AudioRecordThread extends Thread {
     private volatile boolean keepAlive = true;
+    // MilliyGram: true while this thread is, or is about to be, inside the native audio buffer.
+    private volatile boolean inNative;
 
     public AudioRecordThread(String name) {
       super(name);
@@ -153,9 +155,17 @@ class WebRtcAudioRecord {
                 captureTimeNs = audioTimestamp.nanoTime;
               }
             }
-            WebRtcAudioRecordJni.get()
-                .dataIsRecorded(
-                    nativeAudioRecord, WebRtcAudioRecord.this, bytesRead, captureTimeNs);
+            // MilliyGram: see WebRtcAudioTrack
+            inNative = true;
+            try {
+              if (keepAlive) {
+                WebRtcAudioRecordJni.get()
+                    .dataIsRecorded(
+                        nativeAudioRecord, WebRtcAudioRecord.this, bytesRead, captureTimeNs);
+              }
+            } finally {
+              inNative = false;
+            }
           }
           if (audioSamplesReadyCallback != null) {
             // Copy the entire byte buffer array. The start of the byteBuffer is not necessarily
@@ -433,6 +443,9 @@ class WebRtcAudioRecord {
     audioThread.stopThread();
     if (!ThreadUtils.joinUninterruptibly(audioThread, AUDIO_RECORD_THREAD_JOIN_TIMEOUT_MS)) {
       Logging.e(TAG, "Join of AudioRecordJavaThread timed out");
+      if (audioThread.inNative) {
+        JavaAudioDeviceModule.onStoppedWithThreadInNative(); // MilliyGram
+      }
       WebRtcAudioUtils.logAudioState(TAG, context, audioManager);
     }
     audioThread = null;

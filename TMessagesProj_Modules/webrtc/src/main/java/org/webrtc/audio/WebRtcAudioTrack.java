@@ -85,6 +85,8 @@ class WebRtcAudioTrack {
    */
   private class AudioTrackThread extends Thread {
     private volatile boolean keepAlive = true;
+    // MilliyGram: true while this thread is, or is about to be, inside the native audio buffer.
+    private volatile boolean inNative;
     private final LowLatencyAudioBufferManager bufferManager;
 
     public AudioTrackThread(String name) {
@@ -109,7 +111,22 @@ class WebRtcAudioTrack {
         // Get 10ms of PCM data from the native WebRTC client. Audio data is
         // written into the common ByteBuffer using the address that was
         // cached at construction.
-        WebRtcAudioTrackJni.get().getPlayoutData(nativeAudioTrack, sizeInBytes);
+        // MilliyGram: the flag goes up before keepAlive is read, so stopPlayout() either sees the flag, or this
+        // thread sees that it has to stop. After a stop nothing here is touched: it may be released already.
+        final AudioTrack track = audioTrack;
+        inNative = true;
+        if (!keepAlive || track == null) {
+          inNative = false;
+          break;
+        }
+        try {
+          WebRtcAudioTrackJni.get().getPlayoutData(nativeAudioTrack, sizeInBytes);
+        } finally {
+          inNative = false;
+        }
+        if (!keepAlive) {
+          break;
+        }
         // Write data until all data has been written to the audio sink.
         // Upon return, the buffer position will have been advanced to reflect
         // the amount of data that was successfully written to the AudioTrack.
@@ -119,7 +136,7 @@ class WebRtcAudioTrack {
           byteBuffer.put(emptyBytes);
           byteBuffer.position(0);
         }
-        int bytesWritten = audioTrack.write(byteBuffer, sizeInBytes, AudioTrack.WRITE_BLOCKING);
+        int bytesWritten = track.write(byteBuffer, sizeInBytes, AudioTrack.WRITE_BLOCKING);
         if (bytesWritten != sizeInBytes) {
           Logging.e(TAG, "AudioTrack.write played invalid number of bytes: " + bytesWritten);
           // If a write() returns a negative value, an error has occurred.
@@ -130,7 +147,7 @@ class WebRtcAudioTrack {
           }
         }
         if (useLowLatency) {
-          bufferManager.maybeAdjustBufferSize(audioTrack);
+          bufferManager.maybeAdjustBufferSize(track);
         }
         // The byte buffer must be rewinded since byteBuffer.position() is
         // increased at each call to AudioTrack.write(). If we don't do this,
@@ -330,6 +347,9 @@ class WebRtcAudioTrack {
     audioThread.interrupt();
     if (!ThreadUtils.joinUninterruptibly(audioThread, AUDIO_TRACK_THREAD_JOIN_TIMEOUT_MS)) {
       Logging.e(TAG, "Join of AudioTrackThread timed out.");
+      if (audioThread.inNative) {
+        JavaAudioDeviceModule.onStoppedWithThreadInNative(); // MilliyGram
+      }
       WebRtcAudioUtils.logAudioState(TAG, context, audioManager);
     }
     Logging.d(TAG, "AudioTrackThread has now been stopped.");

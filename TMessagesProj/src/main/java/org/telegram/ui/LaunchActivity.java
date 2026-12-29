@@ -7056,13 +7056,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         org.telegram.messenger.MgHiddenSpaces.onAppForeground(); // MilliyGram
         isStarted = true;
         PipCoordinator.getInstance().onActivityStart(this);
-        Browser.bindCustomTabsService(this);
+        Browser.prepareCustomTabs(() -> { // MilliyGram: many calls to the system, not while the app is opening
+            if (isStarted && !isFinishing()) {
+                Browser.bindCustomTabsService(this);
+            }
+        });
         ApplicationLoader.mainInterfaceStopped = false;
         GroupCallPip.updateVisibility(this);
-        if (GroupCallActivity.groupCallInstance != null) {
+        if (MgCallScreens.groupCallOpened && GroupCallActivity.groupCallInstance != null) {
             GroupCallActivity.groupCallInstance.onResume();
         }
-        if (RtmpStreamActivity.instance != null) {
+        if (MgCallScreens.streamOpened && RtmpStreamActivity.instance != null) {
             RtmpStreamActivity.instance.onResume();
         }
     }
@@ -7080,10 +7084,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         Browser.unbindCustomTabsService(this);
         ApplicationLoader.mainInterfaceStopped = true;
         GroupCallPip.updateVisibility(this);
-        if (GroupCallActivity.groupCallInstance != null) {
+        if (MgCallScreens.groupCallOpened && GroupCallActivity.groupCallInstance != null) {
             GroupCallActivity.groupCallInstance.onPause();
         }
-        if (RtmpStreamActivity.instance != null) {
+        if (MgCallScreens.streamOpened && RtmpStreamActivity.instance != null) {
             RtmpStreamActivity.instance.onPause();
         }
     }

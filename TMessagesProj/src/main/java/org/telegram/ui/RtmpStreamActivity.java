@@ -306,6 +306,7 @@ public class RtmpStreamActivity extends Dialog implements NotificationCenter.Not
             return;
         }
         final TLRPC.Chat chat = account.getMessagesController().getChat(call.chatId);
+        MgCallScreens.streamOpened = true;
         instance = new RtmpStreamActivity(activity, account, call, chat);
         instance.show();
     }

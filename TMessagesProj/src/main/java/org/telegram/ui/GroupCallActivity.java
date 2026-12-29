@@ -1803,6 +1803,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 // a live stream is shown only on its own screen, after VoIPService has joined it
                 return;
             }
+            MgCallScreens.groupCallOpened = true;
             groupCallInstance = new GroupCallActivity(activity, account, call, scheduleChat, schedulePeer, hasFewPeers, scheduledHash);
         } else {
             ChatObject.Call call = VoIPService.getSharedInstance().groupCall;
@@ -1816,6 +1817,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             }
             TLRPC.Chat chat = account.getMessagesController().getChat(call.chatId);
             call.addSelfDummyParticipant(true);
+            MgCallScreens.groupCallOpened = true;
             groupCallInstance = new GroupCallActivity(activity, account, call, chat, null, hasFewPeers, scheduledHash);
         }
         groupCallInstance.parentActivity = activity;

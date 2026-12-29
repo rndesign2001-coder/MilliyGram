@@ -8,6 +8,8 @@
 #include "api/environment/environment.h"
 #include "api/environment/environment_factory.h"
 
+#include <atomic>
+
 // The modules come through public WebRTC sdk APIs only (audio_device_android.h, JavaAudioDeviceModule.getNative), so
 // nothing here patches the WebRTC tree.
 
@@ -15,19 +17,127 @@ namespace tgvoip {
 
 namespace {
 
+jclass callAudioDeviceClass = nullptr;
+jmethodID createJavaModuleMethod = nullptr;
+jmethodID isAudioThreadLeftMethod = nullptr;
+
+// True if the Java audio thread was still inside the module when the stop made on this thread gave up waiting for it.
+bool IsAudioThreadLeftInNative() {
+    if (!callAudioDeviceClass || !isAudioThreadLeftMethod) {
+        return false;
+    }
+    JNIEnv *jni = webrtc::AttachCurrentThreadIfNeeded();
+    const jboolean result = jni->CallStaticBooleanMethod(callAudioDeviceClass, isAudioThreadLeftMethod);
+    if (jni->ExceptionCheck()) {
+        jni->ExceptionClear();
+        return false;
+    }
+    return result == JNI_TRUE;
+}
+
+// Stands between the module's audio threads and the call engine. An audio thread that comes late, after the stop, gets
+// no samples: then the sdk copies nothing to its Java buffer, whose address it has forgotten by that time.
+class CallAudioTransport final : public webrtc::AudioTransport {
+public:
+    ~CallAudioTransport() override = default;
+
+    void SetTarget(webrtc::AudioTransport *target) { _target = target; }
+    void SetPlaying(bool playing) { _playing = playing; }
+
+    int32_t RecordedDataIsAvailable(const void *audioSamples, size_t nSamples, size_t nBytesPerSample, size_t nChannels,
+                                    uint32_t samplesPerSec, uint32_t totalDelayMS, int32_t clockDrift, uint32_t currentMicLevel,
+                                    bool keyPressed, uint32_t &newMicLevel, std::optional<int64_t> estimatedCaptureTimeNS) override {
+        webrtc::AudioTransport *target = _target;
+        if (!target) {
+            newMicLevel = 0;
+            return 0;
+        }
+        return target->RecordedDataIsAvailable(audioSamples, nSamples, nBytesPerSample, nChannels, samplesPerSec, totalDelayMS,
+                                               clockDrift, currentMicLevel, keyPressed, newMicLevel, estimatedCaptureTimeNS);
+    }
+
+    int32_t NeedMorePlayData(size_t nSamples, size_t nBytesPerSample, size_t nChannels, uint32_t samplesPerSec, void *audioSamples,
+                             size_t &nSamplesOut, int64_t *elapsed_time_ms, int64_t *ntp_time_ms) override {
+        webrtc::AudioTransport *target = _target;
+        nSamplesOut = 0;
+        if (!target || !_playing) {
+            return 0;
+        }
+        const int32_t result = target->NeedMorePlayData(nSamples, nBytesPerSample, nChannels, samplesPerSec, audioSamples,
+                                                        nSamplesOut, elapsed_time_ms, ntp_time_ms);
+        if (!_playing) {
+            nSamplesOut = 0;
+        }
+        return result;
+    }
+
+    void PullRenderData(int bits_per_sample, int sample_rate, size_t number_of_channels, size_t number_of_frames, void *audio_data,
+                        int64_t *elapsed_time_ms, int64_t *ntp_time_ms) override {
+        webrtc::AudioTransport *target = _target;
+        if (target) {
+            target->PullRenderData(bits_per_sample, sample_rate, number_of_channels, number_of_frames, audio_data, elapsed_time_ms, ntp_time_ms);
+        }
+    }
+
+private:
+    std::atomic<webrtc::AudioTransport *> _target{nullptr};
+    std::atomic<bool> _playing{false};
+};
+
 // Forwards to an sdk ADM, but answers the calls the sdk ADM treats as unreachable (RTC_CHECK_NOTREACHED, a crash)
 // the way the old Android ADM did: tgcalls makes some of them, e.g. SetRecordingDevice(kDefaultCommunicationDevice)
 // on every call start (AudioDeviceHelper).
+//
+// It also keeps the sdk ADM from being destroyed under its own audio thread. The sdk waits 2 s for that thread at a stop
+// and then destroys the audio buffer anyway ("pthread_mutex_lock called on a destroyed mutex" at the end of a call on
+// slow phones). Here such a module is left alive for good: a few KB, once in a long while.
 class CallAudioDeviceModuleProxy : public webrtc::AudioDeviceModule {
 public:
-    explicit CallAudioDeviceModuleProxy(webrtc::scoped_refptr<webrtc::AudioDeviceModule> impl) : _impl(std::move(impl)) {
+    explicit CallAudioDeviceModuleProxy(webrtc::scoped_refptr<webrtc::AudioDeviceModule> impl) : _impl(std::move(impl)), _transport(new CallAudioTransport()) {
+    }
+
+    ~CallAudioDeviceModuleProxy() override {
+        // the sdk ADM destroys its audio buffer before it stops its threads, so it must be stopped by now
+        Terminate();
+        if (!_threadLeft) {
+            delete _transport;
+        }
     }
 
     int32_t ActiveAudioLayer(AudioLayer *audioLayer) const override { return _impl->ActiveAudioLayer(audioLayer); }
-    int32_t RegisterAudioCallback(webrtc::AudioTransport *audioCallback) override { return _impl->RegisterAudioCallback(audioCallback); }
-    int32_t Init() override { return _impl->Init(); }
-    int32_t Terminate() override { return _impl->Terminate(); }
-    bool Initialized() const override { return _impl->Initialized(); }
+    int32_t RegisterAudioCallback(webrtc::AudioTransport *audioCallback) override {
+        if (!_impl->Initialized()) {
+            // the sdk ADM has no audio buffer yet, or no more
+            _transport->SetTarget(nullptr);
+            return audioCallback ? -1 : 0;
+        }
+        const int32_t result = _impl->RegisterAudioCallback(audioCallback ? _transport : nullptr);
+        if (!audioCallback || result == 0) {
+            _transport->SetTarget(audioCallback);
+        }
+        return result;
+    }
+    int32_t Init() override {
+        if (_threadLeft) {
+            return -1;
+        }
+        // tgcalls and the voice engine both call it; the second call would only replace the audio buffer
+        return _impl->Initialized() ? 0 : _impl->Init();
+    }
+    int32_t Terminate() override {
+        if (!_impl->Initialized() || _closed) {
+            return 0;
+        }
+        StopPlayout();
+        StopRecording();
+        if (_threadLeft) {
+            _closed = true;
+            _transport->SetTarget(nullptr);
+            return 0;
+        }
+        return _impl->Terminate();
+    }
+    bool Initialized() const override { return !_closed && _impl->Initialized(); }
 
     // device selection goes through Android APIs: names are empty, the Windows defaults are accepted and ignored
     int16_t PlayoutDevices() override { return _impl->PlayoutDevices(); }
@@ -44,16 +154,41 @@ public:
     int32_t SetRecordingDevice(WindowsDeviceType device) override { return 0; }
 
     int32_t PlayoutIsAvailable(bool *available) override { return _impl->PlayoutIsAvailable(available); }
-    int32_t InitPlayout() override { return _impl->InitPlayout(); }
+    int32_t InitPlayout() override { return _closed ? -1 : _impl->InitPlayout(); }
     bool PlayoutIsInitialized() const override { return _impl->PlayoutIsInitialized(); }
     int32_t RecordingIsAvailable(bool *available) override { return _impl->RecordingIsAvailable(available); }
-    int32_t InitRecording() override { return _impl->InitRecording(); }
+    int32_t InitRecording() override { return _closed ? -1 : _impl->InitRecording(); }
     bool RecordingIsInitialized() const override { return _impl->RecordingIsInitialized(); }
-    int32_t StartPlayout() override { return _impl->StartPlayout(); }
-    int32_t StopPlayout() override { return _impl->StopPlayout(); }
+    int32_t StartPlayout() override {
+        if (_closed) {
+            return -1;
+        }
+        _transport->SetPlaying(true); // before the audio thread starts
+        const int32_t result = _impl->StartPlayout();
+        if (result != 0) {
+            _transport->SetPlaying(false);
+        }
+        return result;
+    }
+    int32_t StopPlayout() override {
+        if (!_impl->Playing()) {
+            return _impl->StopPlayout();
+        }
+        _transport->SetPlaying(false);
+        const int32_t result = _impl->StopPlayout();
+        CheckThreadLeft();
+        return result;
+    }
     bool Playing() const override { return _impl->Playing(); }
-    int32_t StartRecording() override { return _impl->StartRecording(); }
-    int32_t StopRecording() override { return _impl->StopRecording(); }
+    int32_t StartRecording() override { return _closed ? -1 : _impl->StartRecording(); }
+    int32_t StopRecording() override {
+        if (!_impl->Recording()) {
+            return _impl->StopRecording();
+        }
+        const int32_t result = _impl->StopRecording();
+        CheckThreadLeft();
+        return result;
+    }
     bool Recording() const override { return _impl->Recording(); }
 
     int32_t InitSpeaker() override { return _impl->InitSpeaker(); }
@@ -99,6 +234,14 @@ public:
     std::optional<Stats> GetStats() const override { return _impl->GetStats(); }
 
 private:
+    void CheckThreadLeft() {
+        if (IsAudioThreadLeftInNative() && !_threadLeft) {
+            DEBUG_E("CallAudioDevice: the audio thread did not stop in time, its module stays in memory");
+            _threadLeft = true;
+            _impl->AddRef(); // never released, like _transport
+        }
+    }
+
     static int32_t EmptyDeviceName(char *name, char *guid) {
         if (name) {
             name[0] = 0;
@@ -117,6 +260,9 @@ private:
     }
 
     const webrtc::scoped_refptr<webrtc::AudioDeviceModule> _impl;
+    CallAudioTransport *const _transport;
+    bool _threadLeft = false;
+    bool _closed = false;
 };
 
 webrtc::scoped_refptr<webrtc::AudioDeviceModule> WrapSdkModule(webrtc::scoped_refptr<webrtc::AudioDeviceModule> module) {
@@ -125,9 +271,6 @@ webrtc::scoped_refptr<webrtc::AudioDeviceModule> WrapSdkModule(webrtc::scoped_re
     }
     return webrtc::make_ref_counted<CallAudioDeviceModuleProxy>(std::move(module));
 }
-
-jclass callAudioDeviceClass = nullptr;
-jmethodID createJavaModuleMethod = nullptr;
 
 webrtc::scoped_refptr<webrtc::AudioDeviceModule> CreateJavaModule(const webrtc::Environment &env) {
     if (!callAudioDeviceClass || !createJavaModuleMethod) {
@@ -172,6 +315,11 @@ void InitCallAudioDevice(JNIEnv *env) {
         env->DeleteLocalRef(localClass);
         DEBUG_E("CallAudioDevice: createJavaModule not found");
         return;
+    }
+    isAudioThreadLeftMethod = env->GetStaticMethodID(localClass, "isAudioThreadLeftInNative", "()Z");
+    if (!isAudioThreadLeftMethod) {
+        env->ExceptionClear();
+        DEBUG_E("CallAudioDevice: isAudioThreadLeftInNative not found");
     }
     callAudioDeviceClass = static_cast<jclass>(env->NewGlobalRef(localClass));
     env->DeleteLocalRef(localClass);

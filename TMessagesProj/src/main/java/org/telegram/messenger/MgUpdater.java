@@ -263,6 +263,8 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Qo'ng'iroq tugaganda ilova yopilib qolishi tuzatildi",
+            "Sekin telefonlarda ilova ochilishi yengillashtirildi",
             "Boshqa ilovadan katta fayl ulashilganda ekran qotmaydi",
             "Ilova tezroq ochiladi: sozlamalar va profil rasmi endi asosiy oqimni to'xtatmaydi",
             "Bildirishnoma kelganda sekin telefonlarda \"Ilova javob bermayapti\" xatosi kamaytirildi",
