@@ -6,6 +6,7 @@
 package org.telegram.messenger;
 
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLMethod;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tlgen.*;
@@ -161,7 +162,7 @@ public final class MgBestTime {
 
     private static void loadStats(int account, long chatId, int dc, boolean megagroup, Utilities.Callback<Result> cb) {
         MessagesController mc = MessagesController.getInstance(account);
-        TLObject req;
+        TLMethod<?> req;
         if (megagroup) {
             TLMethod_stats_getMegagroupStats r = new TLMethod_stats_getMegagroupStats();
             r.channel = mc.getInputChannel(chatId);

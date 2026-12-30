@@ -21,6 +21,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLMethod;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tlgen.*;
@@ -411,7 +412,7 @@ public class MgMembersActivity extends UniversalFragment {
             return;
         }
         long uid = ids.get(index);
-        TLObject request;
+        TLMethod<?> request;
         MessagesController mc = getMessagesController();
         if (ChatObject.isChannel(chat)) {
             TLMethod_channels_editBanned req = new TLMethod_channels_editBanned();

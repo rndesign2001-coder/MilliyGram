@@ -16,7 +16,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.MgTL;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -186,7 +185,7 @@ public class MgBotLogin {
         });
         progress.show();
 
-        MgTL.TL_auth_importBotAuthorization req = new MgTL.TL_auth_importBotAuthorization();
+        TLMethod_auth_importBotAuthorization req = new TLMethod_auth_importBotAuthorization();
         req.flags = 0;
         req.api_id = BuildVars.APP_ID;
         req.api_hash = BuildVars.APP_HASH;

@@ -24526,6 +24526,10 @@ public class ChatActivity extends BaseFragment implements
                 if (filterByTopic && MessageObject.getTopicId(currentAccount, obj.messageOwner, ChatObject.isForum(currentChat)) != clearedTopicId) {
                     continue;
                 }
+                // MilliyGram delete-save: a deletion "up to an id" has just marked the kept messages (messagesDeleted before this)
+                if (args.length > 2 && obj.deletedBy != null && !obj.deletedBy.isEmpty()) {
+                    continue;
+                }
                 messages.remove(b);
                 b--;
                 messagesDict[0].remove(mid);

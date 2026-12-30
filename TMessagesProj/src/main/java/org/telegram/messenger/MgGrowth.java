@@ -323,7 +323,7 @@ public final class MgGrowth {
 
     private static void loadStats(int account, long chatId, int dc, boolean megagroup, Utilities.Callback<Boolean> cb) {
         MessagesController mc = MessagesController.getInstance(account);
-        org.telegram.tgnet.TLObject req;
+        org.telegram.tgnet.TLMethod<?> req;
         if (megagroup) {
             TLMethod_stats_getMegagroupStats r = new TLMethod_stats_getMegagroupStats();
             r.channel = mc.getInputChannel(chatId);
@@ -450,7 +450,6 @@ public final class MgGrowth {
         req.limit = 100;
         req.max_id = maxId;
         req.min_id = lastSeen;
-        req.flags |= 1;
         req.events_filter = new TLGen_ChannelAdminLogEventsFilter();
         req.events_filter.join = true;
         req.events_filter.leave = true;

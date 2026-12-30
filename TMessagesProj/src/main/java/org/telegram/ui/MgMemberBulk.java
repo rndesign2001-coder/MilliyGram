@@ -20,6 +20,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLMethod;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tlgen.*;
@@ -307,7 +308,7 @@ public final class MgMemberBulk {
             }
             final long uid = ids.get(index);
             MessagesController mc = MessagesController.getInstance(account);
-            TLObject request;
+            TLMethod<?> request;
             if (isRestrict()) {
                 // faqat yozishni taqiqlash: xabarlarni o'qish va reaksiya qoldirish mumkin
                 TLMethod_channels_editBanned req = new TLMethod_channels_editBanned();

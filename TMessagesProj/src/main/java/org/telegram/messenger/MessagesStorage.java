@@ -16827,9 +16827,13 @@ public class MessagesStorage extends BaseController {
         }
 
         ArrayList<Long> dialogsToUpdate = new ArrayList<>();
+        ArrayList<Integer> removed = new ArrayList<>(ids.size());
         final int chunkSize = 2000;
         for (int a = 0; a < ids.size(); a += chunkSize) {
-            ArrayList<Long> updated = markMessagesAsDeletedInternal(dialogId, new ArrayList<>(ids.subList(a, Math.min(ids.size(), a + chunkSize))), true, 0, 0);
+            // MilliyGram delete-save: the kept messages are dropped from the list given, what stays in it is really deleted
+            ArrayList<Integer> chunk = new ArrayList<>(ids.subList(a, Math.min(ids.size(), a + chunkSize)));
+            ArrayList<Long> updated = markMessagesAsDeletedInternal(dialogId, chunk, true, 0, 0);
+            removed.addAll(chunk);
             if (updated != null) {
                 for (int b = 0; b < updated.size(); b++) {
                     if (!dialogsToUpdate.contains(updated.get(b))) {
@@ -16889,7 +16893,7 @@ public class MessagesStorage extends BaseController {
         }
 
         if (!ids.isEmpty() || resetUnread) {
-            updateDialogsWithDeletedMessagesInternal(dialogId, channelId, ids, dialogsToUpdate);
+            updateDialogsWithDeletedMessagesInternal(dialogId, channelId, removed, dialogsToUpdate);
         }
         return ids;
     }
