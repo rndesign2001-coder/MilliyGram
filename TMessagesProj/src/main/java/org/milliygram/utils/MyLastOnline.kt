@@ -5,7 +5,6 @@ import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
 import org.telegram.tlgen.*;
-import TLMethod_account_updateStatus
 
 object MyStatus {
 
@@ -40,7 +39,7 @@ object MyStatus {
 
 //        setOnlineOrNotMyStatus
         if (GhostVariable.ghostMode) {
-            val req = updateStatus()
+            val req = TLMethod_account_updateStatus()
             req.offline = GhostVariable.ghostMode
             ConnectionsManager.getInstance(UserConfig.selectedAccount)
                 .sendRequest(req, { response: TLObject?, error: TLRPC.TL_error? -> })

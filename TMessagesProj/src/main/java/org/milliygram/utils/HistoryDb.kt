@@ -1044,7 +1044,7 @@ object HistoryDb {
                 }
             }
             val req = TLMethod_messages_getMessages()
-            req.id.addAll(chunk)
+            chunk.mapTo(req.id) { MessagesController.getInputMessage(it) }
             val latch = CountDownLatch(1)
             var answered = false
             ConnectionsManager.getInstance(slot).sendRequest(req) { response, error ->
