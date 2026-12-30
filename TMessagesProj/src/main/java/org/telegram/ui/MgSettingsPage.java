@@ -129,7 +129,6 @@ public class MgSettingsPage extends UniversalFragment {
     private static final int ID_BUBBLE_SHAPE = 219;
     private static final int ID_CHECK_STYLE = 220;
     private static final int ID_CHAT_EFFECT = 221;
-    private static final int ID_PROFILE_DESIGN = 222;
     private static final int ID_TABS_VISIBLE = 223;
     private static final int ID_EXACT_COUNT = 224;
     private String mgHistorySize;
@@ -387,7 +386,6 @@ public class MgSettingsPage extends UniversalFragment {
                 items.add(UItem.asButton(ID_BUBBLE_SHAPE, R.drawable.msg_msgbubble3, org.telegram.messenger.MgLang.t("Varaq ko'rinishi"), MgChatStyle.shapeName()));
                 items.add(UItem.asButton(ID_CHECK_STYLE, R.drawable.msg_markread, org.telegram.messenger.MgLang.t("Belgilar uslubi"), MgChatStyle.checkName()));
                 items.add(UItem.asButton(ID_CHAT_EFFECT, R.drawable.msg2_animations, org.telegram.messenger.MgLang.t("Orqa fon effekti"), MgChatStyle.effectName()));
-                items.add(UItem.asCheck(ID_PROFILE_DESIGN, org.telegram.messenger.MgLang.t("Yangi profil dizayni")).setChecked(org.telegram.messenger.SharedConfig.profileNewDesign));
                 items.add(UItem.asShadow(org.telegram.messenger.MgLang.t("Har bir milliy mavzuning o'z naqshli chat foni bor. \"Dizayn\" bo'limida har bir ekran rangini alohida o'zgartirish mumkin.")));
                 items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Kun vaqtiga qarab fon")));
                 items.add(UItem.asCheck(ID_LIVE_ON, org.telegram.messenger.MgLang.t("Fonni vaqtga qarab almashtirish")).setChecked(MgLiveBackground.isSwitchOn()));
@@ -859,12 +857,6 @@ public class MgSettingsPage extends UniversalFragment {
                 pick(org.telegram.messenger.MgLang.t("Ekrandagi jildlar soni"), names, w -> MgConfig.setInt("folder_tabs_visible", values[w]));
                 break;
             }
-            case ID_PROFILE_DESIGN:
-                org.telegram.messenger.SharedConfig.toggleProfileNewDesign();
-                if (view instanceof org.telegram.ui.Cells.TextCheckCell) {
-                    ((org.telegram.ui.Cells.TextCheckCell) view).setChecked(org.telegram.messenger.SharedConfig.profileNewDesign);
-                }
-                break;
             case ID_CHAT_EFFECT:
                 presentFragment(new MgStylePickerActivity(MgStylePickerActivity.MODE_EFFECT));
                 break;
