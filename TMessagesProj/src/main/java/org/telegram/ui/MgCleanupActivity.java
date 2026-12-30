@@ -12,7 +12,7 @@ import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
@@ -32,8 +32,8 @@ public class MgCleanupActivity extends UniversalFragment {
     private static final int UNREAD_MIN = 100;
     private static final int INACTIVE_DAYS = 30;
 
-    private final ArrayList<TLRPC.Dialog> unread = new ArrayList<>();
-    private final ArrayList<TLRPC.Dialog> inactive = new ArrayList<>();
+    private final ArrayList<TLGen_Dialog> unread = new ArrayList<>();
+    private final ArrayList<TLGen_Dialog> inactive = new ArrayList<>();
     private final ArrayList<Long> ids = new ArrayList<>();
     private final HashSet<Long> selected = new HashSet<>();
 
@@ -48,13 +48,13 @@ public class MgCleanupActivity extends UniversalFragment {
         ids.clear();
         MessagesController mc = getMessagesController();
         int now = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
-        ArrayList<TLRPC.Dialog> all = mc.getAllDialogs();
+        ArrayList<TLGen_Dialog> all = mc.getAllDialogs();
         for (int i = 0; i < all.size(); i++) {
-            TLRPC.Dialog d = all.get(i);
-            if (d == null || d.id >= 0 || d instanceof TLRPC.TL_dialogFolder) {
+            TLGen_Dialog d = all.get(i);
+            if (d == null || d.id >= 0 || d instanceof TLGen_Dialog_dialogFolder) {
                 continue;
             }
-            TLRPC.Chat chat = mc.getChat(-d.id);
+            TLGen_Chat chat = mc.getChat(-d.id);
             if (chat == null || chat.creator || ChatObject.isNotInChat(chat) || d.pinned) {
                 continue;
             }
@@ -68,8 +68,8 @@ public class MgCleanupActivity extends UniversalFragment {
         inactive.sort((a, b) -> Integer.compare(a.last_message_date, b.last_message_date));
     }
 
-    private String title(TLRPC.Dialog d) {
-        TLRPC.Chat chat = getMessagesController().getChat(-d.id);
+    private String title(TLGen_Dialog d) {
+        TLGen_Chat chat = getMessagesController().getChat(-d.id);
         String kind = chat != null && ChatObject.isChannelAndNotMegaGroup(chat) ? "📢 " : "👥 ";
         return kind + (chat == null ? "?" : chat.title);
     }
@@ -84,7 +84,7 @@ public class MgCleanupActivity extends UniversalFragment {
         int idx = 0;
         if (!unread.isEmpty()) {
             items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("O'qilmayotganlar (") + UNREAD_MIN + org.telegram.messenger.MgLang.t("+ o'qilmagan)")));
-            for (TLRPC.Dialog d : unread) {
+            for (TLGen_Dialog d : unread) {
                 ids.add(d.id);
                 items.add(UItem.asCheck(ID_BASE + idx, title(d) + " · " + d.unread_count).setChecked(selected.contains(d.id)));
                 idx++;
@@ -93,7 +93,7 @@ public class MgCleanupActivity extends UniversalFragment {
         if (!inactive.isEmpty()) {
             items.add(UItem.asHeader(org.telegram.messenger.MgLang.t("Faolsizlar (") + INACTIVE_DAYS + org.telegram.messenger.MgLang.t("+ kun yangi xabar yo'q)")));
             int now = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
-            for (TLRPC.Dialog d : inactive) {
+            for (TLGen_Dialog d : inactive) {
                 ids.add(d.id);
                 int days = (now - d.last_message_date) / 86400;
                 items.add(UItem.asCheck(ID_BASE + idx, title(d) + " · " + days + org.telegram.messenger.MgLang.t(" kun")).setChecked(selected.contains(d.id)));

@@ -42,6 +42,7 @@ import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.TelegramQRCodeWriter;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.AvatarDrawable;
@@ -138,13 +139,13 @@ public class MgProfileCard {
             Bitmap avatar = null;
             AvatarDrawable avatarDrawable = new AvatarDrawable();
             if (dialogId > 0) {
-                TLRPC.User u = mc.getUser(dialogId);
+                TLGen_User u = mc.getUser(dialogId);
                 if (u == null) {
                     return null;
                 }
                 name = UserObject.getUserName(u);
                 username = UserObject.getPublicUsername(u);
-                TLRPC.UserFull full = mc.getUserFull(dialogId);
+                TLGen_UserFull full = mc.getUserFull(dialogId);
                 about = full != null ? full.about : null;
                 if (u.photo != null) {
                     avatar = loadAvatar(account, u.photo.photo_big);
@@ -156,13 +157,13 @@ public class MgProfileCard {
                 sub = u.bot ? org.telegram.messenger.MgLang.t("Bot") : null;
                 link = username != null ? "https://t.me/" + username : "tg://user?id=" + u.id;
             } else {
-                TLRPC.Chat c = mc.getChat(-dialogId);
+                TLGen_Chat c = mc.getChat(-dialogId);
                 if (c == null) {
                     return null;
                 }
                 name = c.title;
                 username = ChatObject.getPublicUsername(c);
-                TLRPC.ChatFull full = mc.getChatFull(c.id);
+                TLGen_ChatFull full = mc.getChatFull(c.id);
                 about = full != null ? full.about : null;
                 int count = full != null && full.participants_count > 0 ? full.participants_count : c.participants_count;
                 if (count > 0) {

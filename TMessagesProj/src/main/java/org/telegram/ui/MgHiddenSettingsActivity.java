@@ -18,7 +18,7 @@ import org.telegram.messenger.MgConfig;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -73,7 +73,7 @@ public class MgHiddenSettingsActivity extends UniversalFragment {
     }
 
     private String accountName(int account) {
-        TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+        TLGen_User user = UserConfig.getInstance(account).getCurrentUser();
         if (user == null) {
             return org.telegram.messenger.MgLang.t("Akkaunt ") + (account + 1);
         }

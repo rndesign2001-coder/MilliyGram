@@ -16,7 +16,7 @@ import android.text.TextUtils;
 
 import androidx.core.content.ContextCompat;
 
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.Locale;
 
@@ -33,11 +33,11 @@ public final class MgSessions {
     }
 
     /** Bu seans MilliyGram orqali ochilganmi */
-    public static boolean isOurs(TLRPC.TL_authorization s) {
+    public static boolean isOurs(TLGen_Authorization s) {
         return s != null && BuildVars.APP_ID != 0 && s.api_id == BuildVars.APP_ID;
     }
 
-    public static String appName(TLRPC.TL_authorization s) {
+    public static String appName(TLGen_Authorization s) {
         return isOurs(s) ? "MilliyGram" : s.app_name;
     }
 

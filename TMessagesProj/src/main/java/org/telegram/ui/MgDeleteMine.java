@@ -12,6 +12,7 @@ import org.telegram.messenger.MgLang;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
@@ -30,7 +31,7 @@ public final class MgDeleteMine {
     private MgDeleteMine() {
     }
 
-    public static boolean canUse(TLRPC.Chat chat) {
+    public static boolean canUse(TLGen_Chat chat) {
         return chat != null && !ChatObject.isChannelAndNotMegaGroup(chat) && !ChatObject.isNotInChat(chat);
     }
 
@@ -38,7 +39,7 @@ public final class MgDeleteMine {
         if (f.getParentActivity() == null) {
             return;
         }
-        TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+        TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
         if (!canUse(chat)) {
             return;
         }
@@ -70,22 +71,22 @@ public final class MgDeleteMine {
     /** Mening xabarlarimni sahifalab yig'ish (yangidan eskiga) */
     private static void collect(BaseFragment f, int account, long dialogId, int offsetId, ArrayList<Integer> ids, AlertDialog progress, boolean[] cancelled) {
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
+        TLMethod_messages_search req = new TLMethod_messages_search();
         req.peer = mc.getInputPeer(dialogId);
         req.q = "";
-        req.from_id = new TLRPC.TL_inputPeerSelf();
-        req.filter = new TLRPC.TL_inputMessagesFilterEmpty();
+        req.from_id = new TLGen_InputPeer_inputPeerSelf();
+        req.filter = new TLGen_MessagesFilter_inputMessagesFilterEmpty();
         req.offset_id = offsetId;
         req.limit = PAGE;
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (cancelled[0]) {
                 return;
             }
-            if (error != null || !(response instanceof TLRPC.messages_Messages)) {
+            if (error != null || !(response instanceof TLGen_messages_Messages)) {
                 finish(f, progress, error != null ? error.text : null, 0);
                 return;
             }
-            TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+            TLGen_messages_Messages res = (TLGen_messages_Messages) response;
             int minId = Integer.MAX_VALUE;
             for (TLRPC.Message m : res.messages) {
                 if (m != null && m.id > 0) {

@@ -22,6 +22,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -64,7 +65,7 @@ public final class MgMemberBulk {
                 return true;
             }
             long did = dids.get(0).dialogId;
-            TLRPC.Chat chat = did < 0 ? MessagesController.getInstance(account).getChat(-did) : null;
+            TLGen_Chat chat = did < 0 ? MessagesController.getInstance(account).getChat(-did) : null;
             if (chat == null) {
                 BulletinFactory.of(picker1).createErrorBulletin(MgLang.t("Guruh yoki kanalni tanlang")).show();
                 return true;
@@ -96,23 +97,23 @@ public final class MgMemberBulk {
     private static final class AddRun {
         final BaseFragment fragment;
         final int account;
-        final TLRPC.Chat target;
+        final TLGen_Chat target;
         final ArrayList<Long> ids;
         final Runnable onDone;
-        final TLRPC.TL_messages_invitedUsers restricted = new TLRPC.TL_messages_invitedUsers();
+        final TLGen_messages_InvitedUsers restricted = new TLGen_messages_InvitedUsers();
         int index, added, privacy, failed;
         String stopReason;
         boolean cancelled;
         AlertDialog progress;
         TextView status;
 
-        AddRun(BaseFragment fragment, TLRPC.Chat target, ArrayList<Long> ids, Runnable onDone) {
+        AddRun(BaseFragment fragment, TLGen_Chat target, ArrayList<Long> ids, Runnable onDone) {
             this.fragment = fragment;
             this.account = fragment.getCurrentAccount();
             this.target = target;
             this.ids = new ArrayList<>(ids);
             this.onDone = onDone;
-            restricted.updates = new TLRPC.TL_updates();
+            restricted.updates = new TLGen_Updates_updates();
         }
 
         void start() {
@@ -140,7 +141,7 @@ public final class MgMemberBulk {
             }
             MessagesController mc = MessagesController.getInstance(account);
             long uid = ids.get(index);
-            TLRPC.User user = mc.getUser(uid);
+            TLGen_User user = mc.getUser(uid);
             if (user == null || uid == UserConfig.getInstance(account).getClientUserId()) {
                 failed++;
                 index++;
@@ -163,7 +164,7 @@ public final class MgMemberBulk {
             });
         }
 
-        void afterOne(TLRPC.User user, TLRPC.TL_messages_invitedUsers invited, String error) {
+        void afterOne(TLGen_User user, TLGen_messages_InvitedUsers invited, String error) {
             if (invited != null && !invited.missing_invitees.isEmpty()) {
                 privacy++;
                 restricted.missing_invitees.addAll(invited.missing_invitees);
@@ -186,7 +187,7 @@ public final class MgMemberBulk {
                 stopReason = MgLang.t("Bu guruh/kanalga a'zo qo'shishga ruxsatingiz yo'q.");
             } else if ("USER_PRIVACY_RESTRICTED".equals(error) || "USER_NOT_MUTUAL_CONTACT".equals(error)) {
                 privacy++;
-                TLRPC.TL_missingInvitee mi = new TLRPC.TL_missingInvitee();
+                TLGen_MissingInvitee mi = new TLGen_MissingInvitee();
                 mi.user_id = user.id;
                 restricted.missing_invitees.add(mi);
             } else {
@@ -230,7 +231,7 @@ public final class MgMemberBulk {
         void run(long userId);
     }
 
-    public static void confirmKick(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids, int skippedAdmins, OnKicked onKicked, Runnable onDone) {
+    public static void confirmKick(BaseFragment fragment, TLGen_Chat chat, ArrayList<Long> ids, int skippedAdmins, OnKicked onKicked, Runnable onDone) {
         Context ctx = fragment == null ? null : fragment.getParentActivity();
         if (ctx == null || chat == null) {
             return;
@@ -257,7 +258,7 @@ public final class MgMemberBulk {
     private static final class KickRun {
         final BaseFragment fragment;
         final int account;
-        final TLRPC.Chat chat;
+        final TLGen_Chat chat;
         final ArrayList<Long> ids;
         final OnKicked onKicked;
         final Runnable onDone;
@@ -268,7 +269,7 @@ public final class MgMemberBulk {
         AlertDialog progress;
         TextView status;
 
-        KickRun(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids, OnKicked onKicked, Runnable onDone, int restrictUntil) {
+        KickRun(BaseFragment fragment, TLGen_Chat chat, ArrayList<Long> ids, OnKicked onKicked, Runnable onDone, int restrictUntil) {
             this.fragment = fragment;
             this.account = fragment.getCurrentAccount();
             this.chat = chat;
@@ -309,7 +310,7 @@ public final class MgMemberBulk {
             TLObject request;
             if (isRestrict()) {
                 // faqat yozishni taqiqlash: xabarlarni o'qish va reaksiya qoldirish mumkin
-                TLRPC.TL_channels_editBanned req = new TLRPC.TL_channels_editBanned();
+                TLMethod_channels_editBanned req = new TLMethod_channels_editBanned();
                 req.channel = mc.getInputChannel(chat.id);
                 req.participant = mc.getInputPeer(uid);
                 TLRPC.TL_chatBannedRights r = new TLRPC.TL_chatBannedRights();
@@ -332,7 +333,7 @@ public final class MgMemberBulk {
                 req.banned_rights = r;
                 request = req;
             } else if (ChatObject.isChannel(chat)) {
-                TLRPC.TL_channels_editBanned req = new TLRPC.TL_channels_editBanned();
+                TLMethod_channels_editBanned req = new TLMethod_channels_editBanned();
                 req.channel = mc.getInputChannel(chat.id);
                 req.participant = mc.getInputPeer(uid);
                 req.banned_rights = new TLRPC.TL_chatBannedRights();
@@ -350,7 +351,7 @@ public final class MgMemberBulk {
                 req.banned_rights.pin_messages = true;
                 request = req;
             } else {
-                TLRPC.TL_messages_deleteChatUser req = new TLRPC.TL_messages_deleteChatUser();
+                TLMethod_messages_deleteChatUser req = new TLMethod_messages_deleteChatUser();
                 req.chat_id = chat.id;
                 req.user_id = mc.getInputUser(uid);
                 request = req;
@@ -366,8 +367,8 @@ public final class MgMemberBulk {
                 }
                 if (err == null) {
                     done++;
-                    if (res instanceof TLRPC.Updates) {
-                        mc.processUpdates((TLRPC.Updates) res, false);
+                    if (res instanceof TLGen_Updates) {
+                        mc.processUpdates((TLGen_Updates) res, false);
                     }
                     if (onKicked != null) {
                         onKicked.run(uid);
@@ -384,11 +385,11 @@ public final class MgMemberBulk {
 
     // ======================= Cheklash (faqat superguruh) =======================
 
-    public static boolean canRestrict(TLRPC.Chat chat) {
+    public static boolean canRestrict(TLGen_Chat chat) {
         return chat != null && ChatObject.isChannel(chat) && chat.megagroup && ChatObject.canBlockUsers(chat);
     }
 
-    public static void confirmRestrict(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids, int skippedAdmins, Runnable onDone) {
+    public static void confirmRestrict(BaseFragment fragment, TLGen_Chat chat, ArrayList<Long> ids, int skippedAdmins, Runnable onDone) {
         Context ctx = fragment == null ? null : fragment.getParentActivity();
         if (ctx == null || !canRestrict(chat)) {
             return;
@@ -416,7 +417,7 @@ public final class MgMemberBulk {
 
     // ======================= Eksport =======================
 
-    public static void export(BaseFragment fragment, TLRPC.Chat chat, ArrayList<Long> ids) {
+    public static void export(BaseFragment fragment, TLGen_Chat chat, ArrayList<Long> ids) {
         if (fragment == null || fragment.getParentActivity() == null || ids == null || ids.isEmpty()) {
             return;
         }
@@ -426,7 +427,7 @@ public final class MgMemberBulk {
                 .append("Username;ID;").append(MgLang.t("Turi")).append('\n');
         int n = 0;
         for (long id : ids) {
-            TLRPC.User u = mc.getUser(id);
+            TLGen_User u = mc.getUser(id);
             if (u == null) {
                 continue;
             }

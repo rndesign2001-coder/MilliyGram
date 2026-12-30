@@ -7,7 +7,7 @@ package org.telegram.messenger;
 
 import android.text.TextUtils;
 
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 
@@ -42,11 +42,11 @@ public final class MgNotifyFilter {
             return !MgConfig.getBool(KEY_USERS, true);
         }
         if (DialogObject.isUserDialog(dialogId)) {
-            TLRPC.User user = MessagesController.getInstance(account).getUser(dialogId);
+            TLGen_User user = MessagesController.getInstance(account).getUser(dialogId);
             boolean bot = user != null && user.bot;
             return !MgConfig.getBool(bot ? KEY_BOTS : KEY_USERS, true);
         }
-        TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+        TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
         boolean channel = ChatObject.isChannelAndNotMegaGroup(chat);
         return !MgConfig.getBool(channel ? KEY_CHANNELS : KEY_GROUPS, true);
     }

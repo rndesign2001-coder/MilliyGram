@@ -6,7 +6,7 @@
 package org.telegram.messenger;
 
 import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -78,7 +78,7 @@ public final class MgGrowth {
             return !MgConfig.getBool("gr_off_" + account + "_" + chatId, false);
         }
         if (isAutoAdmin()) {
-            TLRPC.Chat c = MessagesController.getInstance(account).getChat(chatId);
+            TLGen_Chat c = MessagesController.getInstance(account).getChat(chatId);
             if (c != null && (c.creator || c.admin_rights != null) && ChatObject.isChannel(c)) {
                 return !MgConfig.getBool("gr_off_" + account + "_" + chatId, false);
             }
@@ -107,9 +107,9 @@ public final class MgGrowth {
             }
         }
         if (isAutoAdmin()) {
-            ArrayList<TLRPC.Dialog> all = MessagesController.getInstance(account).getAllDialogs();
+            ArrayList<TLGen_Dialog> all = MessagesController.getInstance(account).getAllDialogs();
             for (int i = 0; i < all.size(); i++) {
-                TLRPC.Dialog d = all.get(i);
+                TLGen_Dialog d = all.get(i);
                 if (d != null && d.id < 0 && isTracked(account, -d.id)) {
                     out.add(-d.id);
                 }
@@ -177,7 +177,7 @@ public final class MgGrowth {
         MgConfig.setString(key(account, chatId), sb.toString());
         // vidjet uchun: kanal nomi va ro'yxat
         try {
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(chatId);
+            TLGen_Chat chat = MessagesController.getInstance(account).getChat(chatId);
             if (chat != null && chat.title != null) {
                 MgConfig.setString("gr_name_" + account + "_" + chatId, chat.title);
             }
@@ -200,7 +200,7 @@ public final class MgGrowth {
     /** Bitta chatni hozir tekshirish */
     public static void fetch(int account, long chatId, boolean force, Runnable done) {
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.Chat c = mc.getChat(chatId);
+        TLGen_Chat c = mc.getChat(chatId);
         if (c == null || !ChatObject.isChannel(c)) {
             if (c != null && c.participants_count > 0) {
                 record(account, chatId, c.participants_count, force);
@@ -210,17 +210,17 @@ public final class MgGrowth {
             }
             return;
         }
-        TLRPC.TL_channels_getFullChannel req = new TLRPC.TL_channels_getFullChannel();
+        TLMethod_channels_getFullChannel req = new TLMethod_channels_getFullChannel();
         req.channel = mc.getInputChannel(chatId);
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-            TLRPC.ChatFull full = null;
-            if (res instanceof TLRPC.TL_messages_chatFull) {
-                full = ((TLRPC.TL_messages_chatFull) res).full_chat;
+            TLGen_ChatFull full = null;
+            if (res instanceof TLGen_messages_ChatFull) {
+                full = ((TLGen_messages_ChatFull) res).full_chat;
                 if (full != null && full.participants_count > 0) {
                     record(account, chatId, full.participants_count, force);
                 }
             }
-            final TLRPC.ChatFull ff = full;
+            final TLGen_ChatFull ff = full;
             AndroidUtilities.runOnUIThread(() -> fetchFlows(account, chatId, ff, done));
         });
     }
@@ -303,9 +303,9 @@ public final class MgGrowth {
         return MgConfig.getString("grd_src_" + account + "_" + chatId, "");
     }
 
-    private static void fetchFlows(int account, long chatId, TLRPC.ChatFull full, Runnable done) {
+    private static void fetchFlows(int account, long chatId, TLGen_ChatFull full, Runnable done) {
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.Chat c = mc.getChat(chatId);
+        TLGen_Chat c = mc.getChat(chatId);
         if (full != null && full.can_view_stats && c != null) {
             loadStats(account, chatId, full.stats_dc, c.megagroup, ok -> {
                 if (!ok && c != null && (c.creator || c.admin_rights != null)) {
@@ -325,35 +325,35 @@ public final class MgGrowth {
         MessagesController mc = MessagesController.getInstance(account);
         org.telegram.tgnet.TLObject req;
         if (megagroup) {
-            org.telegram.tgnet.tl.TL_stats.TL_getMegagroupStats r = new org.telegram.tgnet.tl.TL_stats.TL_getMegagroupStats();
+            TLMethod_stats_getMegagroupStats r = new TLMethod_stats_getMegagroupStats();
             r.channel = mc.getInputChannel(chatId);
             req = r;
         } else {
-            org.telegram.tgnet.tl.TL_stats.TL_getBroadcastStats r = new org.telegram.tgnet.tl.TL_stats.TL_getBroadcastStats();
+            TLMethod_stats_getBroadcastStats r = new TLMethod_stats_getBroadcastStats();
             r.channel = mc.getInputChannel(chatId);
             req = r;
         }
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-            org.telegram.tgnet.tl.TL_stats.StatsGraph graph = null;
-            if (res instanceof org.telegram.tgnet.tl.TL_stats.TL_broadcastStats) {
-                graph = ((org.telegram.tgnet.tl.TL_stats.TL_broadcastStats) res).followers_graph;
-            } else if (res instanceof org.telegram.tgnet.tl.TL_stats.TL_megagroupStats) {
-                graph = ((org.telegram.tgnet.tl.TL_stats.TL_megagroupStats) res).members_graph;
+            TLGen_StatsGraph graph = null;
+            if (res instanceof TLGen_stats_BroadcastStats) {
+                graph = ((TLGen_stats_BroadcastStats) res).followers_graph;
+            } else if (res instanceof TLGen_stats_MegagroupStats) {
+                graph = ((TLGen_stats_MegagroupStats) res).members_graph;
             }
             handleGraph(account, chatId, dc, graph, cb);
         }, null, null, 0, dc, ConnectionsManager.ConnectionTypeGeneric, true);
     }
 
-    private static void handleGraph(int account, long chatId, int dc, org.telegram.tgnet.tl.TL_stats.StatsGraph graph, Utilities.Callback<Boolean> cb) {
-        if (graph instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraph) {
-            boolean ok = parseGraph(account, chatId, ((org.telegram.tgnet.tl.TL_stats.TL_statsGraph) graph).json.data);
+    private static void handleGraph(int account, long chatId, int dc, TLGen_StatsGraph graph, Utilities.Callback<Boolean> cb) {
+        if (graph instanceof TLGen_StatsGraph_statsGraph) {
+            boolean ok = parseGraph(account, chatId, ((TLGen_StatsGraph_statsGraph) graph).json.data);
             AndroidUtilities.runOnUIThread(() -> cb.run(ok));
-        } else if (graph instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraphAsync) {
-            org.telegram.tgnet.tl.TL_stats.TL_loadAsyncGraph r = new org.telegram.tgnet.tl.TL_stats.TL_loadAsyncGraph();
-            r.token = ((org.telegram.tgnet.tl.TL_stats.TL_statsGraphAsync) graph).token;
+        } else if (graph instanceof TLGen_StatsGraph_statsGraphAsync) {
+            TLMethod_stats_loadAsyncGraph r = new TLMethod_stats_loadAsyncGraph();
+            r.token = ((TLGen_StatsGraph_statsGraphAsync) graph).token;
             ConnectionsManager.getInstance(account).sendRequest(r, (res, err) -> {
-                if (res instanceof org.telegram.tgnet.tl.TL_stats.TL_statsGraph) {
-                    handleGraph(account, chatId, dc, (org.telegram.tgnet.tl.TL_stats.StatsGraph) res, cb);
+                if (res instanceof TLGen_StatsGraph_statsGraph) {
+                    handleGraph(account, chatId, dc, (TLGen_StatsGraph) res, cb);
                 } else {
                     AndroidUtilities.runOnUIThread(() -> cb.run(false));
                 }
@@ -444,24 +444,24 @@ public final class MgGrowth {
     }
 
     private static void pageAdminLog(int account, long chatId, long maxId, long lastSeen, java.util.TreeMap<Integer, int[]> add, long[] maxSeen, int page, Runnable finish) {
-        TLRPC.TL_channels_getAdminLog req = new TLRPC.TL_channels_getAdminLog();
+        TLMethod_channels_getAdminLog req = new TLMethod_channels_getAdminLog();
         req.channel = MessagesController.getInstance(account).getInputChannel(chatId);
         req.q = "";
         req.limit = 100;
         req.max_id = maxId;
         req.min_id = lastSeen;
         req.flags |= 1;
-        req.events_filter = new TLRPC.TL_channelAdminLogEventsFilter();
+        req.events_filter = new TLGen_ChannelAdminLogEventsFilter();
         req.events_filter.join = true;
         req.events_filter.leave = true;
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-            if (!(res instanceof TLRPC.TL_channels_adminLogResults)) {
+            if (!(res instanceof TLGen_channels_AdminLogResults)) {
                 finish.run();
                 return;
             }
-            ArrayList<TLRPC.TL_channelAdminLogEvent> ev = ((TLRPC.TL_channels_adminLogResults) res).events;
+            ArrayList<TLGen_ChannelAdminLogEvent> ev = ((TLGen_channels_AdminLogResults) res).events;
             long minId = Long.MAX_VALUE;
-            for (TLRPC.TL_channelAdminLogEvent e : ev) {
+            for (TLGen_ChannelAdminLogEvent e : ev) {
                 if (e.id <= lastSeen) {
                     continue;
                 }
@@ -473,11 +473,11 @@ public final class MgGrowth {
                     v = new int[2];
                     add.put(key, v);
                 }
-                if (e.action instanceof TLRPC.TL_channelAdminLogEventActionParticipantLeave) {
+                if (e.action instanceof TLGen_ChannelAdminLogEventAction_channelAdminLogEventActionParticipantLeave) {
                     v[1]++;
-                } else if (e.action instanceof TLRPC.TL_channelAdminLogEventActionParticipantJoin
-                        || e.action instanceof TLRPC.TL_channelAdminLogEventActionParticipantJoinByInvite
-                        || e.action instanceof TLRPC.TL_channelAdminLogEventActionParticipantJoinByRequest) {
+                } else if (e.action instanceof TLGen_ChannelAdminLogEventAction_channelAdminLogEventActionParticipantJoin
+                        || e.action instanceof TLGen_ChannelAdminLogEventAction_channelAdminLogEventActionParticipantJoinByInvite
+                        || e.action instanceof TLGen_ChannelAdminLogEventAction_channelAdminLogEventActionParticipantJoinByRequest) {
                     v[0]++;
                 }
             }

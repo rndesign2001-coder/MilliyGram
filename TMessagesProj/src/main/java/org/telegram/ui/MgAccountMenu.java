@@ -28,7 +28,7 @@ import org.telegram.messenger.MgConfig;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -51,7 +51,7 @@ public class MgAccountMenu {
         if (!alias.isEmpty()) {
             return alias;
         }
-        TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+        TLGen_User user = UserConfig.getInstance(account).getCurrentUser();
         if (user == null) {
             return org.telegram.messenger.MgLang.t("Akkaunt ") + (account + 1);
         }
@@ -236,7 +236,7 @@ public class MgAccountMenu {
             CharSequence[] names = new CharSequence[hidden.size()];
             int[] icons = new int[hidden.size()];
             for (int i = 0; i < hidden.size(); i++) {
-                TLRPC.User user = UserConfig.getInstance(hidden.get(i)).getCurrentUser();
+                TLGen_User user = UserConfig.getInstance(hidden.get(i)).getCurrentUser();
                 names[i] = (user != null && user.bot ? "🤖 " : "") + displayName(hidden.get(i)) + (hidden.get(i) == UserConfig.selectedAccount ? org.telegram.messenger.MgLang.t(" (joriy)") : "");
                 icons[i] = R.drawable.msg_openprofile;
             }

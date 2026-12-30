@@ -16,6 +16,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
@@ -110,7 +111,7 @@ public class MgHiddenActivity extends UniversalFragment {
         MessagesController mc = getMessagesController();
         TLRPC.EncryptedChat enc = mc.getEncryptedChat(DialogObject.getEncryptedChatId(dialogId));
         if (enc != null) {
-            TLRPC.User user = mc.getUser(enc.user_id);
+            TLGen_User user = mc.getUser(enc.user_id);
             if (user != null) {
                 return "🔒 " + UserObject.getUserName(user);
             }
@@ -130,14 +131,14 @@ public class MgHiddenActivity extends UniversalFragment {
             if (DialogObject.isEncryptedDialog(id)) {
                 encryptedIds.add(id);
             } else if (id > 0) {
-                TLRPC.User user = mc.getUser(id);
+                TLGen_User user = mc.getUser(id);
                 if (user != null && user.bot) {
                     bots.add(id);
                 } else {
                     users.add(id);
                 }
             } else {
-                TLRPC.Chat chat = mc.getChat(-id);
+                TLGen_Chat chat = mc.getChat(-id);
                 if (ChatObject.isChannelAndNotMegaGroup(chat)) {
                     channels.add(id);
                 } else {

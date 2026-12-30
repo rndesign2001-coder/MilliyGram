@@ -15,8 +15,7 @@ import org.telegram.messenger.MgLang;
 import org.telegram.messenger.MgSessions;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 
@@ -80,16 +79,16 @@ public final class MgSessionGuard {
             return;
         }
         MgConfig.setLong(timeKey, now);
-        TL_account.getAuthorizations req = new TL_account.getAuthorizations();
+        TLMethod_account_getAuthorizations req = new TLMethod_account_getAuthorizations();
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-            if (!(response instanceof TL_account.authorizations)) {
+            if (!(response instanceof TLGen_account_Authorizations)) {
                 return;
             }
-            ArrayList<TLRPC.TL_authorization> list = ((TL_account.authorizations) response).authorizations;
+            ArrayList<TLGen_Authorization> list = ((TLGen_account_Authorizations) response).authorizations;
             HashSet<Long> knownSet = known(account);
             boolean firstRun = MgConfig.getString(knownKey(account), null) == null;
-            TLRPC.TL_authorization newest = null;
-            for (TLRPC.TL_authorization a : list) {
+            TLGen_Authorization newest = null;
+            for (TLGen_Authorization a : list) {
                 if (a == null || a.current || a.hash == 0) {
                     continue;
                 }
@@ -101,7 +100,7 @@ public final class MgSessionGuard {
             }
             // eskirgan (tugatilgan) seanslarni ro'yxatdan tozalash
             HashSet<Long> alive = new HashSet<>();
-            for (TLRPC.TL_authorization a : list) {
+            for (TLGen_Authorization a : list) {
                 if (a != null && knownSet.contains(a.hash)) {
                     alive.add(a.hash);
                 }
@@ -113,7 +112,7 @@ public final class MgSessionGuard {
         }));
     }
 
-    private static void show(Activity activity, int account, TLRPC.TL_authorization a) {
+    private static void show(Activity activity, int account, TLGen_Authorization a) {
         if (activity.isFinishing()) {
             return;
         }
@@ -150,8 +149,8 @@ public final class MgSessionGuard {
         }
     }
 
-    private static void terminate(Activity activity, int account, TLRPC.TL_authorization a) {
-        TL_account.resetAuthorization req = new TL_account.resetAuthorization();
+    private static void terminate(Activity activity, int account, TLGen_Authorization a) {
+        TLMethod_account_resetAuthorization req = new TLMethod_account_resetAuthorization();
         req.hash = a.hash;
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (activity.isFinishing()) {

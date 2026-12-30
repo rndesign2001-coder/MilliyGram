@@ -4,7 +4,8 @@ import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
-import org.telegram.tgnet.tl.TL_account.updateStatus
+import org.telegram.tlgen.*;
+import TLMethod_account_updateStatus
 
 object MyStatus {
 
@@ -16,14 +17,14 @@ object MyStatus {
 //        var req: TLRPC.TL_account_setPrivacy = TLRPC.TL_account_setPrivacy()
 //
 //        //nobody and everybody
-//        req.key = TLRPC.TL_inputPrivacyKeyStatusTimestamp();
+//        req.key = TLGen_InputPrivacyKey.inputPrivacyKeyStatusTimestamp();
 //
 //        if (GhostVariable.ghostMode) {
 //            //nobody
-//            req.rules.add(TLRPC.TL_inputPrivacyValueDisallowAll())
+//            req.rules.add(TLGen_InputPrivacyRule_inputPrivacyValueDisallowAll())
 //        } else {
 //            //everybody
-//            req.rules.add(TLRPC.TL_inputPrivacyValueAllowAll())
+//            req.rules.add(TLGen_InputPrivacyRule_inputPrivacyValueAllowAll())
 //        }
 //
 //

@@ -6,6 +6,7 @@
 package org.telegram.messenger;
 
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -110,7 +111,7 @@ public class MgLocalDelete {
     }
 
     /** Admin huquqi bo'lmagan kanal/guruhdagi xabarni o'zidan o'chirish mumkinmi */
-    public static boolean canDeleteLocally(MessageObject message, TLRPC.Chat chat) {
+    public static boolean canDeleteLocally(MessageObject message, TLGen_Chat chat) {
         return message != null && chat != null && message.getId() > 0 && !message.isSponsored()
                 && message.getDialogId() < 0;
     }

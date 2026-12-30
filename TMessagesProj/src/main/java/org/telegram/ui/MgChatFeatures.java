@@ -32,7 +32,7 @@ import org.telegram.messenger.UserObject;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_update;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -247,15 +247,15 @@ public class MgChatFeatures {
     }
 
     /** MessagesController: kimdir qo'shilish so'rovini yuborganda chaqiriladi */
-    public static void onPendingJoinRequests(int account, TL_update.TL_updatePendingJoinRequests update) {
+    public static void onPendingJoinRequests(int account, TLGen_Update_updatePendingJoinRequests update) {
         try {
             if (update == null || update.requests_pending <= 0 || update.peer == null) {
                 return;
             }
             long chatId;
-            if (update.peer instanceof TLRPC.TL_peerChannel) {
+            if (update.peer instanceof TLGen_Peer_peerChannel) {
                 chatId = update.peer.channel_id;
-            } else if (update.peer instanceof TLRPC.TL_peerChat) {
+            } else if (update.peer instanceof TLGen_Peer_peerChat) {
                 chatId = update.peer.chat_id;
             } else {
                 return;
@@ -264,16 +264,16 @@ public class MgChatFeatures {
                 return;
             }
             MessagesController mc = MessagesController.getInstance(account);
-            TLRPC.Chat chat = mc.getChat(chatId);
+            TLGen_Chat chat = mc.getChat(chatId);
             if (chat == null || !ChatObject.canUserDoAdminAction(chat, ChatObject.ACTION_INVITE)) {
                 return;
             }
-            TLRPC.TL_messages_hideAllChatJoinRequests req = new TLRPC.TL_messages_hideAllChatJoinRequests();
+            TLMethod_messages_hideAllChatJoinRequests req = new TLMethod_messages_hideAllChatJoinRequests();
             req.approved = true;
             req.peer = mc.getInputPeer(-chatId);
             ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-                if (res instanceof TLRPC.Updates) {
-                    mc.processUpdates((TLRPC.Updates) res, false);
+                if (res instanceof TLGen_Updates) {
+                    mc.processUpdates((TLGen_Updates) res, false);
                 }
             });
         } catch (Throwable e) {
@@ -281,7 +281,7 @@ public class MgChatFeatures {
         }
     }
 
-    public static void showJoinRequests(BaseFragment f, int account, TLRPC.Chat chat) {
+    public static void showJoinRequests(BaseFragment f, int account, TLGen_Chat chat) {
         Context ctx = f.getParentActivity();
         if (ctx == null || chat == null) {
             return;
@@ -289,26 +289,26 @@ public class MgChatFeatures {
         MessagesController mc = MessagesController.getInstance(account);
         AlertDialog progress = new AlertDialog(ctx, AlertDialog.ALERT_TYPE_SPINNER);
         progress.showDelayed(200);
-        TLRPC.TL_messages_getChatInviteImporters req = new TLRPC.TL_messages_getChatInviteImporters();
+        TLMethod_messages_getChatInviteImporters req = new TLMethod_messages_getChatInviteImporters();
         req.requested = true;
         req.peer = mc.getInputPeer(-chat.id);
-        req.offset_user = new TLRPC.TL_inputUserEmpty();
+        req.offset_user = new TLGen_InputUser_inputUserEmpty();
         req.limit = 1;
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             try {
                 progress.dismiss();
             } catch (Throwable ignore) {
             }
-            if (!(res instanceof TLRPC.TL_messages_chatInviteImporters)) {
+            if (!(res instanceof TLGen_messages_ChatInviteImporters)) {
                 BulletinFactory.of(f).createErrorBulletin(err != null ? org.telegram.messenger.MgLang.t("Xato: ") + err.text : org.telegram.messenger.MgLang.t("So'rovlarni olib bo'lmadi")).show();
                 return;
             }
-            int pending = ((TLRPC.TL_messages_chatInviteImporters) res).count;
+            int pending = ((TLGen_messages_ChatInviteImporters) res).count;
             showJoinRequestsMenu(f, account, chat, pending);
         }));
     }
 
-    private static void showJoinRequestsMenu(BaseFragment f, int account, TLRPC.Chat chat, int pending) {
+    private static void showJoinRequestsMenu(BaseFragment f, int account, TLGen_Chat chat, int pending) {
         Context ctx = f.getParentActivity();
         if (ctx == null) {
             return;
@@ -397,14 +397,14 @@ public class MgChatFeatures {
         }, 250);
     }
 
-    private static void processAll(BaseFragment f, int account, TLRPC.Chat chat, boolean approve, int pending) {
+    private static void processAll(BaseFragment f, int account, TLGen_Chat chat, boolean approve, int pending) {
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.TL_messages_hideAllChatJoinRequests req = new TLRPC.TL_messages_hideAllChatJoinRequests();
+        TLMethod_messages_hideAllChatJoinRequests req = new TLMethod_messages_hideAllChatJoinRequests();
         req.approved = approve;
         req.peer = mc.getInputPeer(-chat.id);
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-            if (res instanceof TLRPC.Updates) {
-                mc.processUpdates((TLRPC.Updates) res, false);
+            if (res instanceof TLGen_Updates) {
+                mc.processUpdates((TLGen_Updates) res, false);
             }
             if (err == null) {
                 BulletinFactory.of(f).createSimpleBulletin(R.raw.contact_check, (approve ? org.telegram.messenger.MgLang.t("Qabul qilindi: ") : org.telegram.messenger.MgLang.t("Rad etildi: ")) + pending + org.telegram.messenger.MgLang.t(" ta so'rov")).show();
@@ -415,7 +415,7 @@ public class MgChatFeatures {
     }
 
     /** N ta so'rovni birma-bir qayta ishlaydi (flood-wait'ga chidamli) */
-    private static void processSome(BaseFragment f, int account, TLRPC.Chat chat, boolean approve, int target) {
+    private static void processSome(BaseFragment f, int account, TLGen_Chat chat, boolean approve, int target) {
         Context ctx = f.getParentActivity();
         if (ctx == null) {
             return;
@@ -432,18 +432,18 @@ public class MgChatFeatures {
     private static class JoinWorker {
         final BaseFragment f;
         final int account;
-        final TLRPC.Chat chat;
+        final TLGen_Chat chat;
         final boolean approve;
         final int target;
         final AlertDialog progress;
         final boolean[] cancelled;
         final MessagesController mc;
-        final ArrayList<TLRPC.TL_chatInviteImporter> queue = new ArrayList<>();
-        final ArrayList<TLRPC.User> users = new ArrayList<>();
+        final ArrayList<TLGen_ChatInviteImporter> queue = new ArrayList<>();
+        final ArrayList<TLGen_User> users = new ArrayList<>();
         int attempted, done, floodRetries;
         boolean exhausted;
 
-        JoinWorker(BaseFragment f, int account, TLRPC.Chat chat, boolean approve, int target, AlertDialog progress, boolean[] cancelled) {
+        JoinWorker(BaseFragment f, int account, TLGen_Chat chat, boolean approve, int target, AlertDialog progress, boolean[] cancelled) {
             this.f = f;
             this.account = account;
             this.chat = chat;
@@ -475,9 +475,9 @@ public class MgChatFeatures {
                 loadPage();
                 return;
             }
-            TLRPC.TL_chatInviteImporter imp = queue.get(0);
-            TLRPC.User user = null;
-            for (TLRPC.User u : users) {
+            TLGen_ChatInviteImporter imp = queue.get(0);
+            TLGen_User user = null;
+            for (TLGen_User u : users) {
                 if (u.id == imp.user_id) {
                     user = u;
                     break;
@@ -489,7 +489,7 @@ public class MgChatFeatures {
                 next();
                 return;
             }
-            TLRPC.TL_messages_hideChatJoinRequest req = new TLRPC.TL_messages_hideChatJoinRequest();
+            TLMethod_messages_hideChatJoinRequest req = new TLMethod_messages_hideChatJoinRequest();
             req.approved = approve;
             req.peer = mc.getInputPeer(-chat.id);
             req.user_id = mc.getInputUser(user);
@@ -511,8 +511,8 @@ public class MgChatFeatures {
                 attempted++;
                 if (err == null) {
                     done++;
-                    if (res instanceof TLRPC.Updates) {
-                        mc.processUpdates((TLRPC.Updates) res, false);
+                    if (res instanceof TLGen_Updates) {
+                        mc.processUpdates((TLGen_Updates) res, false);
                     }
                 }
                 progress.setMessage((approve ? org.telegram.messenger.MgLang.t("Qabul qilinmoqda") : org.telegram.messenger.MgLang.t("Rad etilmoqda")) + ": " + attempted + " / " + target);
@@ -521,15 +521,15 @@ public class MgChatFeatures {
         }
 
         void loadPage() {
-            TLRPC.TL_messages_getChatInviteImporters req = new TLRPC.TL_messages_getChatInviteImporters();
+            TLMethod_messages_getChatInviteImporters req = new TLMethod_messages_getChatInviteImporters();
             req.requested = true;
             req.peer = mc.getInputPeer(-chat.id);
-            req.offset_user = new TLRPC.TL_inputUserEmpty();
+            req.offset_user = new TLGen_InputUser_inputUserEmpty();
             req.limit = 50;
             // Qayta ishlangan so'rovlar ro'yxatdan chiqib ketadi, shuning uchun har doim boshidan olamiz
             ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-                if (res instanceof TLRPC.TL_messages_chatInviteImporters) {
-                    TLRPC.TL_messages_chatInviteImporters r = (TLRPC.TL_messages_chatInviteImporters) res;
+                if (res instanceof TLGen_messages_ChatInviteImporters) {
+                    TLGen_messages_ChatInviteImporters r = (TLGen_messages_ChatInviteImporters) res;
                     mc.putUsers(r.users, false);
                     users.addAll(r.users);
                     queue.addAll(r.importers);
@@ -546,12 +546,12 @@ public class MgChatFeatures {
 
     // ================= Barcha akkauntlardan qo'shilish =================
 
-    public static boolean canJoinAll(TLRPC.Chat chat) {
+    public static boolean canJoinAll(TLGen_Chat chat) {
         return chat != null && ChatObject.isChannel(chat) && ChatObject.getPublicUsername(chat) != null
                 && UserConfig.getActivatedAccountsCount() > 1;
     }
 
-    public static void joinAllAccounts(BaseFragment f, int currentAccount, TLRPC.Chat chat) {
+    public static void joinAllAccounts(BaseFragment f, int currentAccount, TLGen_Chat chat) {
         String username = ChatObject.getPublicUsername(chat);
         if (username == null) {
             return;
@@ -572,17 +572,17 @@ public class MgChatFeatures {
         final AtomicInteger joined = new AtomicInteger();
         final int total = targets.size();
         for (int account : targets) {
-            TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
+            TLMethod_contacts_resolveUsername req = new TLMethod_contacts_resolveUsername();
             req.username = uname;
             ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-                if (!(res instanceof TLRPC.TL_contacts_resolvedPeer) || ((TLRPC.TL_contacts_resolvedPeer) res).chats.isEmpty()) {
+                if (!(res instanceof TLGen_contacts_ResolvedPeer) || ((TLGen_contacts_ResolvedPeer) res).chats.isEmpty()) {
                     finishJoin(f, remaining, joined, total, false);
                     return;
                 }
-                TLRPC.TL_contacts_resolvedPeer rp = (TLRPC.TL_contacts_resolvedPeer) res;
-                TLRPC.Chat c = rp.chats.get(0);
-                if (rp.peer instanceof TLRPC.TL_peerChannel) {
-                    for (TLRPC.Chat ch : rp.chats) {
+                TLGen_contacts_ResolvedPeer rp = (TLGen_contacts_ResolvedPeer) res;
+                TLGen_Chat c = rp.chats.get(0);
+                if (rp.peer instanceof TLGen_Peer_peerChannel) {
+                    for (TLGen_Chat ch : rp.chats) {
                         if (ch.id == rp.peer.channel_id) {
                             c = ch;
                             break;
@@ -595,21 +595,21 @@ public class MgChatFeatures {
                 }
                 MessagesController.getInstance(account).putChats(rp.chats, false);
                 MessagesController.getInstance(account).putUsers(rp.users, false);
-                TLRPC.TL_inputChannel input = new TLRPC.TL_inputChannel();
+                TLGen_InputChannel_inputChannel input = new TLGen_InputChannel_inputChannel();
                 input.channel_id = c.id;
                 input.access_hash = c.access_hash;
-                TLRPC.TL_channels_joinChannel join = new TLRPC.TL_channels_joinChannel();
+                TLMethod_channels_joinChannel join = new TLMethod_channels_joinChannel();
                 join.channel = input;
                 ConnectionsManager.getInstance(account).sendRequest(join, (res2, err2) -> {
                     boolean ok = false;
-                    if (res2 instanceof TLRPC.TL_chatInviteJoinResultOk) {
-                        TLRPC.Updates u = ((TLRPC.TL_chatInviteJoinResultOk) res2).updates;
+                    if (res2 instanceof TLGen_messages_ChatInviteJoinResult_chatInviteJoinResultOk) {
+                        TLGen_Updates u = ((TLGen_messages_ChatInviteJoinResult_chatInviteJoinResultOk) res2).updates;
                         if (u != null) {
                             MessagesController.getInstance(account).processUpdates(u, false);
                         }
                         ok = true;
-                    } else if (res2 instanceof TLRPC.Updates) {
-                        MessagesController.getInstance(account).processUpdates((TLRPC.Updates) res2, false);
+                    } else if (res2 instanceof TLGen_Updates) {
+                        MessagesController.getInstance(account).processUpdates((TLGen_Updates) res2, false);
                         ok = true;
                     } else if (err2 != null && "USER_ALREADY_PARTICIPANT".equals(err2.text)) {
                         ok = true;
@@ -642,7 +642,7 @@ public class MgChatFeatures {
         return MgStrangers.belongsInInbox(account, did) ? org.telegram.messenger.MgLang.t("Notanish emas") : org.telegram.messenger.MgLang.t("Notanishlarga qaytarish");
     }
 
-    public static boolean canToggleStranger(int account, TLRPC.User user) {
+    public static boolean canToggleStranger(int account, TLGen_User user) {
         return user != null && MgStrangers.isEnabled(account) && MgStrangers.isStranger(user);
     }
 
@@ -663,7 +663,7 @@ public class MgChatFeatures {
         return MgConfig.getBool("once_voice_" + account + "_" + did, false);
     }
 
-    public static boolean canOneTimeVoice(TLRPC.User user) {
+    public static boolean canOneTimeVoice(TLGen_User user) {
         return user != null && !user.bot && !UserObject.isUserSelf(user) && !UserObject.isService(user.id);
     }
 

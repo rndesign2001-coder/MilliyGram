@@ -26,7 +26,7 @@ import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -221,7 +221,7 @@ public class MgMessageTools {
     }
 
     private static String messageLink(ChatActivity f, MessageObject m) {
-        TLRPC.Chat chat = f.getCurrentChat();
+        TLGen_Chat chat = f.getCurrentChat();
         if (chat == null || !ChatObject.isChannel(chat) || m.getId() <= 0) {
             return null;
         }
@@ -401,7 +401,7 @@ public class MgMessageTools {
             if (shownThisSession.contains(key) || MgConfig.getBool("scam_ok_" + key, false)) {
                 return;
             }
-            TLRPC.User user = MessagesController.getInstance(account).getUser(did);
+            TLGen_User user = MessagesController.getInstance(account).getUser(did);
             if (user == null || user.bot || user.contact || user.verified || user.support || UserObject.isUserSelf(user) || UserObject.isService(user.id)) {
                 return;
             }
@@ -434,7 +434,7 @@ public class MgMessageTools {
         }
     }
 
-    private static void showScamWarning(ChatActivity f, int account, long did, TLRPC.User user, ArrayList<String> reasons) {
+    private static void showScamWarning(ChatActivity f, int account, long did, TLGen_User user, ArrayList<String> reasons) {
         if (f.getParentActivity() == null || f.getFragmentView() == null) {
             return;
         }
@@ -564,18 +564,18 @@ public class MgMessageTools {
                 c.get(Calendar.YEAR), c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), c.get(Calendar.SECOND));
     }
 
-    static String peerName(int account, TLRPC.Peer peer) {
+    static String peerName(int account, TLGen_Peer peer) {
         if (peer == null) {
             return null;
         }
         MessagesController mc = MessagesController.getInstance(account);
         long id = MessageObject.getPeerId(peer);
         if (id > 0) {
-            TLRPC.User u = mc.getUser(id);
+            TLGen_User u = mc.getUser(id);
             String un = u == null ? null : UserObject.getPublicUsername(u);
             return (u == null ? "?" : UserObject.getUserName(u)) + (un != null ? " (@" + un + ")" : "") + " · ID " + id;
         }
-        TLRPC.Chat c = mc.getChat(-id);
+        TLGen_Chat c = mc.getChat(-id);
         String un = c == null ? null : ChatObject.getPublicUsername(c);
         return (c == null ? "?" : c.title) + (un != null ? " (@" + un + ")" : "") + " · ID " + (-id);
     }

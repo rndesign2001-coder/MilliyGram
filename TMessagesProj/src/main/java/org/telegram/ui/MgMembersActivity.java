@@ -23,6 +23,7 @@ import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
@@ -53,12 +54,12 @@ public class MgMembersActivity extends UniversalFragment {
     private static final int MAX = 10000;
 
     private static class Member {
-        TLRPC.User user;
+        TLGen_User user;
         int date;
     }
 
     private final long chatId;
-    private TLRPC.Chat chat;
+    private TLGen_Chat chat;
     private final ArrayList<Member> members = new ArrayList<>();
     private final HashSet<Long> selected = new HashSet<>();
     private boolean loading;
@@ -70,7 +71,7 @@ public class MgMembersActivity extends UniversalFragment {
         this.chatId = chatId;
     }
 
-    public static boolean canUse(TLRPC.Chat chat) {
+    public static boolean canUse(TLGen_Chat chat) {
         return chat != null && ChatObject.canBlockUsers(chat) && !chat.left;
     }
 
@@ -103,9 +104,9 @@ public class MgMembersActivity extends UniversalFragment {
     }
 
     private void loadPage(int offset) {
-        TLRPC.TL_channels_getParticipants req = new TLRPC.TL_channels_getParticipants();
+        TLMethod_channels_getParticipants req = new TLMethod_channels_getParticipants();
         req.channel = getMessagesController().getInputChannel(chatId);
-        req.filter = new TLRPC.TL_channelParticipantsRecent();
+        req.filter = new TLGen_ChannelParticipantsFilter_channelParticipantsRecent();
         req.offset = offset;
         req.limit = PAGE;
         getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
@@ -119,8 +120,8 @@ public class MgMembersActivity extends UniversalFragment {
                 BulletinFactory.of(this).createErrorBulletin(org.telegram.messenger.MgLang.t("Ro'yxatni olib bo'lmadi: ") + err.text).show();
                 return;
             }
-            if (res instanceof TLRPC.TL_channels_channelParticipants) {
-                TLRPC.TL_channels_channelParticipants r = (TLRPC.TL_channels_channelParticipants) res;
+            if (res instanceof TLGen_channels_ChannelParticipants_channelParticipants) {
+                TLGen_channels_ChannelParticipants_channelParticipants r = (TLGen_channels_ChannelParticipants_channelParticipants) res;
                 getMessagesController().putUsers(r.users, false);
                 getMessagesController().putChats(r.chats, false);
                 serverCount = r.count;
@@ -133,7 +134,7 @@ public class MgMembersActivity extends UniversalFragment {
                     if (uid <= 0 || uid == self) {
                         continue;
                     }
-                    TLRPC.User u = getMessagesController().getUser(uid);
+                    TLGen_User u = getMessagesController().getUser(uid);
                     if (u == null) {
                         continue;
                     }
@@ -155,14 +156,14 @@ public class MgMembersActivity extends UniversalFragment {
     }
 
     private void loadBasicGroup() {
-        TLRPC.ChatFull full = getMessagesController().getChatFull(chatId);
+        TLGen_ChatFull full = getMessagesController().getChatFull(chatId);
         if (full != null && full.participants != null) {
             long self = UserConfig.getInstance(currentAccount).getClientUserId();
             for (TLRPC.ChatParticipant p : full.participants.participants) {
                 if (p instanceof TLRPC.TL_chatParticipantAdmin || p instanceof TLRPC.TL_chatParticipantCreator || p.user_id == self) {
                     continue;
                 }
-                TLRPC.User u = getMessagesController().getUser(p.user_id);
+                TLGen_User u = getMessagesController().getUser(p.user_id);
                 if (u == null) {
                     continue;
                 }
@@ -206,7 +207,7 @@ public class MgMembersActivity extends UniversalFragment {
     }
 
     private String label(Member m) {
-        TLRPC.User u = m.user;
+        TLGen_User u = m.user;
         StringBuilder sb = new StringBuilder();
         if (u.deleted) {
             sb.append(org.telegram.messenger.MgLang.t("👻 O'chirilgan hisob"));
@@ -333,7 +334,7 @@ public class MgMembersActivity extends UniversalFragment {
                 selected.clear();
             } else {
                 for (Member m : members) {
-                    TLRPC.User u = m.user;
+                    TLGen_User u = m.user;
                     boolean pick;
                     switch (w) {
                         case 0: pick = u.deleted; break;
@@ -413,7 +414,7 @@ public class MgMembersActivity extends UniversalFragment {
         TLObject request;
         MessagesController mc = getMessagesController();
         if (ChatObject.isChannel(chat)) {
-            TLRPC.TL_channels_editBanned req = new TLRPC.TL_channels_editBanned();
+            TLMethod_channels_editBanned req = new TLMethod_channels_editBanned();
             req.channel = mc.getInputChannel(chatId);
             req.participant = mc.getInputPeer(uid);
             req.banned_rights = new TLRPC.TL_chatBannedRights();
@@ -431,7 +432,7 @@ public class MgMembersActivity extends UniversalFragment {
             req.banned_rights.pin_messages = true;
             request = req;
         } else {
-            TLRPC.TL_messages_deleteChatUser req = new TLRPC.TL_messages_deleteChatUser();
+            TLMethod_messages_deleteChatUser req = new TLMethod_messages_deleteChatUser();
             req.chat_id = chatId;
             req.user_id = mc.getInputUser(uid);
             request = req;
@@ -446,8 +447,8 @@ public class MgMembersActivity extends UniversalFragment {
             int nd = done;
             if (err == null) {
                 nd++;
-                if (res instanceof TLRPC.Updates) {
-                    mc.processUpdates((TLRPC.Updates) res, false);
+                if (res instanceof TLGen_Updates) {
+                    mc.processUpdates((TLGen_Updates) res, false);
                 }
                 selected.remove(uid);
                 for (int i = 0; i < members.size(); i++) {

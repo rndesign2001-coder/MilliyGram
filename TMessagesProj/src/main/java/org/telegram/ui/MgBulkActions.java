@@ -13,7 +13,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -40,7 +40,7 @@ public class MgBulkActions {
             if (did >= 0) {
                 continue;
             }
-            TLRPC.Chat chat = mc.getChat(-did);
+            TLGen_Chat chat = mc.getChat(-did);
             if (chat == null) {
                 continue;
             }
@@ -82,11 +82,11 @@ public class MgBulkActions {
             if (onStarted != null) {
                 onStarted.run();
             }
-            TLRPC.User self = mc.getUser(UserConfig.getInstance(account).getClientUserId());
+            TLGen_User self = mc.getUser(UserConfig.getInstance(account).getClientUserId());
             for (int i = 0; i < targets.size(); i++) {
                 final long did = targets.get(i);
                 AndroidUtilities.runOnUIThread(() -> {
-                    TLRPC.Chat chat = mc.getChat(-did);
+                    TLGen_Chat chat = mc.getChat(-did);
                     if (chat == null || ChatObject.isNotInChat(chat)) {
                         mc.deleteDialog(did, 0, false);
                     } else {
@@ -120,7 +120,7 @@ public class MgBulkActions {
             if (did <= 0) {
                 continue;
             }
-            TLRPC.User user = mc.getUser(did);
+            TLGen_User user = mc.getUser(did);
             if (user != null && user.bot) {
                 targets.add(did);
             }

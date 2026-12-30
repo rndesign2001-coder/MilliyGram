@@ -27,6 +27,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
@@ -490,10 +491,10 @@ public class MgDownloadsActivity extends BaseFragment implements NotificationCen
             return MgLang.t("Boshqa chatlar");
         }
         TLObject o = getMessagesController().getUserOrChat(dialogId);
-        if (o instanceof TLRPC.User) {
-            return UserObject.getUserName((TLRPC.User) o);
-        } else if (o instanceof TLRPC.Chat) {
-            return ((TLRPC.Chat) o).title;
+        if (o instanceof TLGen_User) {
+            return UserObject.getUserName((TLGen_User) o);
+        } else if (o instanceof TLGen_Chat) {
+            return ((TLGen_Chat) o).title;
         }
         return MgLang.t("Chat");
     }
@@ -546,8 +547,8 @@ public class MgDownloadsActivity extends BaseFragment implements NotificationCen
                 }
             }
             getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                ArrayList<TLRPC.User> users = new ArrayList<>();
-                ArrayList<TLRPC.Chat> chats = new ArrayList<>();
+                ArrayList<TLGen_User> users = new ArrayList<>();
+                ArrayList<TLGen_Chat> chats = new ArrayList<>();
                 try {
                     if (!unknownUsers.isEmpty()) {
                         getMessagesStorage().getUsersInternal(unknownUsers, users);

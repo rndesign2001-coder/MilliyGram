@@ -13,7 +13,7 @@ import org.telegram.messenger.MgLang;
 import org.telegram.messenger.MgNotifyFilter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
@@ -36,19 +36,19 @@ public class MgNotifyExceptionsActivity extends UniversalFragment {
     private String name(long did) {
         MessagesController mc = getMessagesController();
         if (did > 0) {
-            TLRPC.User u = mc.getUser(did);
+            TLGen_User u = mc.getUser(did);
             return u != null ? UserObject.getUserName(u) : String.valueOf(did);
         }
-        TLRPC.Chat c = mc.getChat(-did);
+        TLGen_Chat c = mc.getChat(-did);
         return c != null ? c.title : String.valueOf(did);
     }
 
     private int icon(long did) {
         if (did > 0) {
-            TLRPC.User u = getMessagesController().getUser(did);
+            TLGen_User u = getMessagesController().getUser(did);
             return u != null && u.bot ? R.drawable.msg_bots : R.drawable.msg_openprofile;
         }
-        TLRPC.Chat c = getMessagesController().getChat(-did);
+        TLGen_Chat c = getMessagesController().getChat(-did);
         return org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(c) ? R.drawable.msg_channel : R.drawable.msg_groups;
     }
 

@@ -18,7 +18,7 @@ import org.telegram.messenger.MgAutoDelete;
 import org.telegram.messenger.MgLang;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AlertsCreator;
@@ -35,7 +35,7 @@ public class MgAutoDeleteUI {
         if (dialogId >= 0) {
             return false;
         }
-        TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+        TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
         return chat != null && !ChatObject.isNotInChat(chat) && (ChatObject.canSendMessages(chat) || ChatObject.canPost(chat));
     }
 

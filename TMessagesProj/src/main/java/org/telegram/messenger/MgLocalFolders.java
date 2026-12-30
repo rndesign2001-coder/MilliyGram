@@ -12,7 +12,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLObject;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.TLEnumObject;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -654,8 +655,8 @@ public class MgLocalFolders {
     /** @return true bo'lsa so'rov serverga yuborilmaydi (javob lokal beriladi) */
     public static boolean interceptRequest(int account, TLObject object, RequestDelegate onComplete) {
         try {
-            if (object instanceof TLRPC.TL_messages_updateDialogFiltersOrder) {
-                TLRPC.TL_messages_updateDialogFiltersOrder req = (TLRPC.TL_messages_updateDialogFiltersOrder) object;
+            if (object instanceof TLMethod_messages_updateDialogFiltersOrder) {
+                TLMethod_messages_updateDialogFiltersOrder req = (TLMethod_messages_updateDialogFiltersOrder) object;
                 boolean hadLocal = false;
                 for (int i = req.order.size() - 1; i >= 0; i--) {
                     Integer id = req.order.get(i);
@@ -669,12 +670,12 @@ public class MgLocalFolders {
                 }
                 return false;
             }
-            if (object instanceof TLRPC.TL_messages_updateDialogFilter) {
-                TLRPC.TL_messages_updateDialogFilter req = (TLRPC.TL_messages_updateDialogFilter) object;
+            if (object instanceof TLMethod_messages_updateDialogFilter) {
+                TLMethod_messages_updateDialogFilter req = (TLMethod_messages_updateDialogFilter) object;
                 if (isLocal(req.id)) {
                     persistSoon(account);
                     if (onComplete != null) {
-                        AndroidUtilities.runOnUIThread(() -> onComplete.run(new TLRPC.TL_boolTrue(), null));
+                        AndroidUtilities.runOnUIThread(() -> onComplete.run(new TLEnumObject<>(TLGen_Bool.boolTrue), null));
                     }
                     return true;
                 }
@@ -690,17 +691,17 @@ public class MgLocalFolders {
     private static final HashMap<Integer, Boolean> ownedState = new HashMap<>();
 
     /** "Administrator" jildi: o'zi yaratgan yoki admin bo'lgan kanal va guruhlar */
-    private static boolean isOwnedChat(TLRPC.Chat chat) {
+    private static boolean isOwnedChat(TLGen_Chat chat) {
         return chat != null && (chat.creator || chat.admin_rights != null) && !ChatObject.isNotInChat(chat) && !chat.deactivated
-                && (chat.migrated_to == null || chat.migrated_to instanceof TLRPC.TL_inputChannelEmpty);
+                && (chat.migrated_to == null || chat.migrated_to instanceof TLGen_InputChannel_inputChannelEmpty);
     }
 
     /** Hisobda o'zi yaratgan kanal yoki guruh bormi */
     public static boolean hasOwnedChats(MessagesController mc) {
         try {
-            ArrayList<TLRPC.Dialog> all = mc.getAllDialogs();
+            ArrayList<TLGen_Dialog> all = mc.getAllDialogs();
             for (int i = 0, n = all.size(); i < n; i++) {
-                TLRPC.Dialog d = all.get(i);
+                TLGen_Dialog d = all.get(i);
                 if (d != null && d.id < 0 && isOwnedChat(mc.getChat(-d.id))) {
                     return true;
                 }
@@ -753,8 +754,8 @@ public class MgLocalFolders {
         if (dialogId >= 0) {
             return false;
         }
-        TLRPC.Chat chat = mc.getChat(-dialogId);
-        if (chat == null || ChatObject.isNotInChat(chat) || chat.deactivated || chat.migrated_to != null && !(chat.migrated_to instanceof TLRPC.TL_inputChannelEmpty)) {
+        TLGen_Chat chat = mc.getChat(-dialogId);
+        if (chat == null || ChatObject.isNotInChat(chat) || chat.deactivated || chat.migrated_to != null && !(chat.migrated_to instanceof TLGen_InputChannel_inputChannelEmpty)) {
             return false;
         }
         boolean broadcast = ChatObject.isChannelAndNotMegaGroup(chat);
@@ -792,9 +793,9 @@ public class MgLocalFolders {
         MessagesController mc = MessagesController.getInstance(account);
         AccountInstance ai = AccountInstance.getInstance(account);
         int count = 0, muted = 0;
-        ArrayList<TLRPC.Dialog> all = mc.getAllDialogs();
+        ArrayList<TLGen_Dialog> all = mc.getAllDialogs();
         for (int i = 0, n = all.size(); i < n; i++) {
-            TLRPC.Dialog d = all.get(i);
+            TLGen_Dialog d = all.get(i);
             if (d == null || d.folder_id != 0 && (filter.flags & EXCL_ARCH) != 0) {
                 continue;
             }
@@ -857,7 +858,7 @@ public class MgLocalFolders {
         boolean countMuted = MgConfig.getBool("tab_count_muted", true);
         int count = 0, muted = 0;
         for (Long id : hidden) {
-            TLRPC.Dialog d = mc.dialogs_dict.get(id);
+            TLGen_Dialog d = mc.dialogs_dict.get(id);
             if (d == null || !(d.unread_count > 0 || d.unread_mark)) {
                 continue;
             }

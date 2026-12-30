@@ -24,6 +24,7 @@ import org.telegram.messenger.Utilities
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.LayoutHelper
@@ -124,7 +125,7 @@ class QrLoginController(
 
     private fun requestToken() {
         if (destroyed) return
-        val req = TLRPC.TL_auth_exportLoginToken()
+        val req = TLMethod_auth_exportLoginToken()
         req.api_id = BuildVars.APP_ID
         req.api_hash = BuildVars.APP_HASH
         // Don't offer to re-add an account that's already signed in on this device.
@@ -141,7 +142,7 @@ class QrLoginController(
     // loginTokenMigrateTo: the authorizing account lives on another DC — finish the login there.
     private fun importToken(dcId: Int, token: ByteArray) {
         if (destroyed) return
-        val req = TLRPC.TL_auth_importLoginToken()
+        val req = TLMethod_auth_importLoginToken()
         req.token = token
         currentReqId = ConnectionsManager.getInstance(account).sendRequest(
             req,
@@ -163,20 +164,20 @@ class QrLoginController(
             return
         }
         when (response) {
-            is TLRPC.TL_auth_loginToken -> {
+            is TLGen_auth_LoginToken_loginToken -> {
                 generateQr(response.token)
                 scheduleNextPoll()
             }
-            is TLRPC.TL_auth_loginTokenMigrateTo -> importToken(response.dc_id, response.token)
-            is TLRPC.TL_auth_loginTokenSuccess -> handleSuccess(response.authorization)
+            is TLGen_auth_LoginToken_loginTokenMigrateTo -> importToken(response.dc_id, response.token)
+            is TLGen_auth_LoginToken_loginTokenSuccess -> handleSuccess(response.authorization)
             else -> scheduleNextPoll()
         }
     }
 
-    private fun handleSuccess(authorization: TLRPC.auth_Authorization?) {
+    private fun handleSuccess(authorization: TLGen_auth_Authorization?) {
         val frag = fragmentRef.get()
         dismissDialog()
-        if (frag != null && authorization is TLRPC.TL_auth_authorization) {
+        if (frag != null && authorization is TLGen_auth_Authorization_authorization) {
             frag.onAuthSuccessForQr(authorization)
         }
         destroy()

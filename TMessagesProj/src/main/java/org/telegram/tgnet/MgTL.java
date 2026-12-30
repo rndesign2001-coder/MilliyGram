@@ -5,6 +5,8 @@
 
 package org.telegram.tgnet;
 
+import org.telegram.tlgen.*;
+
 /**
  * MilliyGram uchun qo'shimcha TL so'rovlari.
  */
@@ -20,7 +22,7 @@ public class MgTL {
         public String bot_auth_token;
 
         public TLObject deserializeResponse(InputSerializedData stream, int constructor, boolean exception) {
-            return TLRPC.auth_Authorization.TLdeserialize(stream, constructor, exception);
+            return TLGen_auth_Authorization.TLdeserialize(stream, constructor, exception);
         }
 
         public void serializeToStream(OutputSerializedData stream) {

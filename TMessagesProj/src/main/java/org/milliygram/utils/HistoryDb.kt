@@ -14,6 +14,7 @@ import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.SerializedData
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -475,7 +476,7 @@ object HistoryDb {
             val message = TLRPC.Message.TLdeserialize(stream, stream.readInt32(false), false)
             when {
                 message == null -> KIND_KEEP
-                message is TLRPC.TL_messageService && message.action is TLRPC.TL_messageActionHistoryClear -> KIND_CLEARED
+                message is TLRPC.TL_messageService && message.action is TLGen_MessageAction_messageActionHistoryClear -> KIND_CLEARED
                 message.ttl_period > 0 &&
                     message.date.toLong() + message.ttl_period <= now + AUTO_DELETE_LEEWAY_SECONDS -> KIND_AUTO_DELETED
                 else -> KIND_KEEP
@@ -1042,12 +1043,12 @@ object HistoryDb {
                     return null
                 }
             }
-            val req = TLRPC.TL_messages_getMessages()
+            val req = TLMethod_messages_getMessages()
             req.id.addAll(chunk)
             val latch = CountDownLatch(1)
             var answered = false
             ConnectionsManager.getInstance(slot).sendRequest(req) { response, error ->
-                if (error == null && response is TLRPC.messages_Messages) {
+                if (error == null && response is TLGen_messages_Messages) {
                     for (m in response.messages) {
                         if (m is TLRPC.TL_messageEmpty) gone.add(m.id)
                     }

@@ -31,6 +31,7 @@ import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
 
 import java.util.ArrayList;
+import org.telegram.tlgen.*;
 
 /**
  * MilliyGram sozlamalarining bo'limlari (Asosiy, Chat ro'yxati, Hikoyalar, Xabarlar, Mavzular,
@@ -1128,7 +1129,7 @@ public class MgSettingsPage extends UniversalFragment {
                 }
                 String[] names = new String[ids.size()];
                 for (int i = 0; i < ids.size(); i++) {
-                    org.telegram.tgnet.TLRPC.Chat c = getMessagesController().getChat(ids.get(i));
+                    TLGen_Chat c = getMessagesController().getChat(ids.get(i));
                     java.util.ArrayList<org.telegram.messenger.MgGrowth.Point> pts = org.telegram.messenger.MgGrowth.points(currentAccount, ids.get(i));
                     names[i] = (c == null ? String.valueOf(ids.get(i)) : c.title) + (pts.isEmpty() ? "" : " · " + pts.get(pts.size() - 1).count);
                 }

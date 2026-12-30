@@ -18,6 +18,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
@@ -44,12 +45,12 @@ public class MgChatTools {
     private static String senderName(MessagesController mc, MessageObject m) {
         long from = m.getFromChatId();
         if (from > 0) {
-            TLRPC.User u = mc.getUser(from);
+            TLGen_User u = mc.getUser(from);
             if (u != null) {
                 return UserObject.getUserName(u);
             }
         } else if (from < 0) {
-            TLRPC.Chat c = mc.getChat(-from);
+            TLGen_Chat c = mc.getChat(-from);
             if (c != null && c.title != null) {
                 return c.title;
             }

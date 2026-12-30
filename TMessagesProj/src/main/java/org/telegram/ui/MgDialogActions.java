@@ -24,7 +24,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MgLocalFolders;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -57,11 +57,11 @@ public class MgDialogActions {
     }
     public static final int[] KIND_ICONS = {R.drawable.msg_media, R.drawable.msg_contacts, R.drawable.msg_groups, R.drawable.msg_channel, R.drawable.msg_bots, R.drawable.msg_markunread};
 
-    public static boolean matchesKind(MessagesController mc, TLRPC.Dialog d, int kind) {
+    public static boolean matchesKind(MessagesController mc, TLGen_Dialog d, int kind) {
         if (kind == KIND_ALL || d == null) {
             return true;
         }
-        if (d instanceof TLRPC.TL_dialogFolder) {
+        if (d instanceof TLGen_Dialog_dialogFolder) {
             return false;
         }
         long did = d.id;
@@ -72,20 +72,20 @@ public class MgDialogActions {
             return kind == KIND_USERS;
         }
         if (did > 0) {
-            TLRPC.User u = mc.getUser(did);
+            TLGen_User u = mc.getUser(did);
             boolean bot = u != null && u.bot;
             return bot ? kind == KIND_BOTS : kind == KIND_USERS;
         }
-        TLRPC.Chat c = mc.getChat(-did);
+        TLGen_Chat c = mc.getChat(-did);
         boolean broadcast = c != null && ChatObject.isChannelAndNotMegaGroup(c);
         return broadcast ? kind == KIND_CHANNELS : kind == KIND_GROUPS;
     }
 
-    public static ArrayList<TLRPC.Dialog> filterKind(MessagesController mc, ArrayList<TLRPC.Dialog> list, int kind) {
+    public static ArrayList<TLGen_Dialog> filterKind(MessagesController mc, ArrayList<TLGen_Dialog> list, int kind) {
         if (kind == KIND_ALL || list == null) {
             return list;
         }
-        ArrayList<TLRPC.Dialog> out = new ArrayList<>();
+        ArrayList<TLGen_Dialog> out = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             if (matchesKind(mc, list.get(i), kind)) {
                 out.add(list.get(i));
@@ -188,7 +188,7 @@ public class MgDialogActions {
     // ---------- Guruh yoki kanalga qo'shish ----------
 
     public static void addUserToGroup(BaseFragment fragment, int account, long userId) {
-        TLRPC.User user = MessagesController.getInstance(account).getUser(userId);
+        TLGen_User user = MessagesController.getInstance(account).getUser(userId);
         if (user == null || userId <= 0) {
             BulletinFactory.of(fragment).createErrorBulletin(org.telegram.messenger.MgLang.t("Faqat foydalanuvchini qo'shish mumkin")).show();
             return;
@@ -204,7 +204,7 @@ public class MgDialogActions {
                 return true;
             }
             long did = dids.get(0).dialogId;
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-did);
+            TLGen_Chat chat = MessagesController.getInstance(account).getChat(-did);
             if (chat == null || picker1.getParentActivity() == null) {
                 return true;
             }

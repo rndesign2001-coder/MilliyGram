@@ -17,6 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -269,14 +270,14 @@ public class MgAutoDelete extends BroadcastReceiver {
                 try {
                     MessagesController mc = MessagesController.getInstance(account);
                     if (did < 0) {
-                        TLRPC.Chat chat = mc.getChat(-did);
+                        TLGen_Chat chat = mc.getChat(-did);
                         if (chat != null) {
                             r.channel = ChatObject.isChannel(chat);
                             r.accessHash = chat.access_hash;
                             r.title = chat.title == null ? "" : chat.title;
                         }
                     } else {
-                        TLRPC.User user = mc.getUser(did);
+                        TLGen_User user = mc.getUser(did);
                         if (user != null) {
                             r.accessHash = user.access_hash;
                             r.title = UserObject.getUserName(user);
@@ -416,19 +417,19 @@ public class MgAutoDelete extends BroadcastReceiver {
         scheduleAlarm(ApplicationLoader.applicationContext);
     }
 
-    private static TLRPC.InputPeer inputPeer(Rec r) {
+    private static TLGen_InputPeer inputPeer(Rec r) {
         if (r.did < 0) {
             if (r.channel) {
-                TLRPC.TL_inputPeerChannel p = new TLRPC.TL_inputPeerChannel();
+                TLGen_InputPeer_inputPeerChannel p = new TLGen_InputPeer_inputPeerChannel();
                 p.channel_id = -r.did;
                 p.access_hash = r.accessHash;
                 return p;
             }
-            TLRPC.TL_inputPeerChat p = new TLRPC.TL_inputPeerChat();
+            TLGen_InputPeer_inputPeerChat p = new TLGen_InputPeer_inputPeerChat();
             p.chat_id = -r.did;
             return p;
         }
-        TLRPC.TL_inputPeerUser p = new TLRPC.TL_inputPeerUser();
+        TLGen_InputPeer_inputPeerUser p = new TLGen_InputPeer_inputPeerUser();
         p.user_id = r.did;
         p.access_hash = r.accessHash;
         return p;
@@ -440,16 +441,16 @@ public class MgAutoDelete extends BroadcastReceiver {
             return;
         }
         // ID noma'lum (rejalashtirilgan post yoki ilova yuborish paytida yopilgan) — tarixdan topamiz
-        TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+        TLMethod_messages_getHistory req = new TLMethod_messages_getHistory();
         req.peer = inputPeer(r);
         req.offset_date = r.postDate + (r.scheduled ? 180 : 1800);
         req.limit = 40;
         ConnectionsManager.getInstance(r.account).sendRequest(req, (res, err) -> {
-            if (!(res instanceof TLRPC.messages_Messages)) {
+            if (!(res instanceof TLGen_messages_Messages)) {
                 failed(r, err);
                 return;
             }
-            ArrayList<TLRPC.Message> msgs = ((TLRPC.messages_Messages) res).messages;
+            ArrayList<TLRPC.Message> msgs = ((TLGen_messages_Messages) res).messages;
             int from = r.postDate - 5;
             int to = r.postDate + (r.scheduled ? 180 : 1800);
             ArrayList<TLRPC.Message> cand = new ArrayList<>();
@@ -513,15 +514,15 @@ public class MgAutoDelete extends BroadcastReceiver {
 
     private static void deleteIds(Rec r, ArrayList<Integer> ids) {
         if (r.did < 0 && r.channel) {
-            TLRPC.TL_channels_deleteMessages req = new TLRPC.TL_channels_deleteMessages();
-            TLRPC.TL_inputChannel ch = new TLRPC.TL_inputChannel();
+            TLMethod_channels_deleteMessages req = new TLMethod_channels_deleteMessages();
+            TLGen_InputChannel_inputChannel ch = new TLGen_InputChannel_inputChannel();
             ch.channel_id = -r.did;
             ch.access_hash = r.accessHash;
             req.channel = ch;
             req.id = ids;
             ConnectionsManager.getInstance(r.account).sendRequest(req, (res, err) -> onDeleted(r, ids, res, err));
         } else {
-            TLRPC.TL_messages_deleteMessages req = new TLRPC.TL_messages_deleteMessages();
+            TLMethod_messages_deleteMessages req = new TLMethod_messages_deleteMessages();
             req.revoke = true;
             req.id = ids;
             ConnectionsManager.getInstance(r.account).sendRequest(req, (res, err) -> onDeleted(r, ids, res, err));

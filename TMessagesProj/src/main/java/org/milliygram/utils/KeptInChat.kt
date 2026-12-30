@@ -8,6 +8,7 @@ import org.telegram.messenger.MessageObject
 import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.SerializedData
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 
 /**
  * Delete-save in the chat itself: a kept message shows in its place even when Telegram no longer has it, because its
@@ -32,7 +33,7 @@ object KeptInChat {
     fun addTo(
         account: Int, dialogId: Long, page: List<TLRPC.Message>, objects: ArrayList<MessageObject>, loadType: Int,
         count: Int, maxId: Int, offsetDate: Int, lastMessageId: Int, isEnd: Boolean, isCache: Boolean,
-        users: LongSparseArray<TLRPC.User>, chats: LongSparseArray<TLRPC.Chat>
+        users: LongSparseArray<TLGen_User>, chats: LongSparseArray<TLGen_Chat>
     ) {
         if (DeletedMsg.getCheckType() == DeletedMsg.SIMPLE || !DeletedMsg.keepIn(dialogId)) return
         val uid = UserConfig.getInstance(account).getClientUserId()
@@ -88,7 +89,7 @@ object KeptInChat {
 
     private fun toMessageObject(
         account: Int, uid: Long, dialogId: Long, stored: HistoryDb.Stored,
-        users: LongSparseArray<TLRPC.User>, chats: LongSparseArray<TLRPC.Chat>
+        users: LongSparseArray<TLGen_User>, chats: LongSparseArray<TLGen_Chat>
     ): MessageObject? {
         val bytes = stored.data ?: return null
         return try {

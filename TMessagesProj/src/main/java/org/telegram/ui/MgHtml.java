@@ -8,6 +8,7 @@ package org.telegram.ui;
 import android.text.TextUtils;
 
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -78,7 +79,7 @@ public final class MgHtml {
         } else if (e instanceof TLRPC.TL_messageEntityMentionName) {
             return new Tag(start, end, "<a href=\"tg://user?id=" + ((TLRPC.TL_messageEntityMentionName) e).user_id + "\">", "</a>", order);
         } else if (e instanceof TLRPC.TL_inputMessageEntityMentionName) {
-            TLRPC.InputUser u = ((TLRPC.TL_inputMessageEntityMentionName) e).user_id;
+            TLGen_InputUser u = ((TLRPC.TL_inputMessageEntityMentionName) e).user_id;
             long id = u != null ? u.user_id : 0;
             return new Tag(start, end, "<a href=\"tg://user?id=" + id + "\">", "</a>", order);
         } else if (e instanceof TLRPC.TL_messageEntityCustomEmoji) {

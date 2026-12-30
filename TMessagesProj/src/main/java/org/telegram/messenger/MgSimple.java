@@ -11,6 +11,7 @@ import android.text.TextUtils;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import org.telegram.tlgen.*;
 
 /**
  * Oddiy rejim (keksalar va ko'zi zaif foydalanuvchilar uchun):
@@ -221,7 +222,7 @@ public final class MgSimple {
             try {
                 long from = m.getFromChatId();
                 if (from > 0) {
-                    org.telegram.tgnet.TLRPC.User u = MessagesController.getInstance(account).getUser(from);
+                    TLGen_User u = MessagesController.getInstance(account).getUser(from);
                     if (u != null) {
                         name = UserObject.getFirstName(u);
                     }

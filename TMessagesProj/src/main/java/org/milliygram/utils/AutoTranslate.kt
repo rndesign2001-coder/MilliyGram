@@ -5,6 +5,7 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.TranslateAlert2
 import java.util.concurrent.ConcurrentHashMap
 
@@ -136,7 +137,7 @@ object AutoTranslate {
 
     /** Telegram-server fallback (messages.translateText). Slower, but works where Google is blocked. */
     private fun serverTranslate(source: String, toLng: String, account: Int, callback: TranslateCallback) {
-        val req = TLRPC.TL_messages_translateText()
+        val req = TLMethod_messages_translateText()
         val twe = TLRPC.TL_textWithEntities()
         twe.text = source
         req.flags = req.flags or 2          // FLAG_1: translate the arbitrary `text` field
@@ -144,7 +145,7 @@ object AutoTranslate {
         req.to_lang = toLng
         ConnectionsManager.getInstance(account).sendRequest(req) { res, err ->
             AndroidUtilities.runOnUIThread {
-                val out = (res as? TLRPC.TL_messages_translateResult)?.result?.firstOrNull()?.text
+                val out = (res as? TLGen_messages_TranslatedText)?.result?.firstOrNull()?.text
                 if (!out.isNullOrEmpty()) {
                     log("server OK to=$toLng")
                     callback.onResult(out, true)

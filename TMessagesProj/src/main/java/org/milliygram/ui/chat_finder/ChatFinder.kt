@@ -17,6 +17,7 @@ import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
@@ -175,12 +176,12 @@ class ChatFinder : BaseFragment() {
         val name = usernameField?.text?.toString()?.lowercase(Locale.getDefault())?.trim().orEmpty()
         if (name.length < 4) return
         progressDialog.show()
-        val req = TLRPC.TL_contacts_resolveUsername()
+        val req = TLMethod_contacts_resolveUsername()
         req.username = name
         ConnectionsManager.getInstance(currentAccount).sendRequest(req) { response: TLObject?, error: TLRPC.TL_error? ->
             AndroidUtilities.runOnUIThread {
                 progressDialog.dismiss()
-                if (error == null && response is TLRPC.TL_contacts_resolvedPeer) {
+                if (error == null && response is TLGen_contacts_ResolvedPeer) {
                     val found = extractUsername(response)
                     if (!found.isNullOrEmpty()) setAvailable(found) else setUnavailable(name)
                 } else {
@@ -190,7 +191,7 @@ class ChatFinder : BaseFragment() {
         }
     }
 
-    private fun extractUsername(res: TLRPC.TL_contacts_resolvedPeer): String? {
+    private fun extractUsername(res: TLGen_contacts_ResolvedPeer): String? {
         if (res.users.isNotEmpty()) {
             val user = res.users[0]
             if (!user.username.isNullOrEmpty()) return user.username

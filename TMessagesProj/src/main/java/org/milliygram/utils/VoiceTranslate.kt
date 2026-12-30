@@ -4,6 +4,7 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLog
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 
 /**
  * Translates dictated text via Telegram's own `messages.translateText` (the same free, non-premium
@@ -56,7 +57,7 @@ object VoiceTranslate {
     }
 
     private fun sendAttempt(text: CharSequence, lang: String, account: Int, attempt: Int, callback: Callback) {
-        val req = TLRPC.TL_messages_translateText()
+        val req = TLMethod_messages_translateText()
         val twe = TLRPC.TL_textWithEntities()
         twe.text = text.toString()
         // entities defaults to an empty ArrayList (never null) — safe to serialize as-is.
@@ -76,7 +77,7 @@ object VoiceTranslate {
                     }
                     return@runOnUIThread
                 }
-                val out = (res as? TLRPC.TL_messages_translateResult)
+                val out = (res as? TLGen_messages_TranslatedText)
                     ?.result?.firstOrNull()?.text
                 when {
                     !out.isNullOrEmpty() -> callback.onResult(out, true)

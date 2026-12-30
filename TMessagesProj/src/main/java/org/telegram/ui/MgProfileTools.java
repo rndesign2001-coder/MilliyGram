@@ -17,7 +17,7 @@ import org.telegram.messenger.MgLocalFolders;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
@@ -34,7 +34,7 @@ public class MgProfileTools {
     /** Telegram ID (kanal/superguruh uchun -100… ko'rinishida) */
     public static long publicId(int account, long dialogId) {
         if (dialogId < 0) {
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
+            TLGen_Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
             if (chat != null && ChatObject.isChannel(chat)) {
                 return -1000000000000L - chat.id;
             }
@@ -55,8 +55,8 @@ public class MgProfileTools {
             return null;
         }
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.User user = dialogId > 0 ? mc.getUser(dialogId) : null;
-        TLRPC.Chat chat = dialogId < 0 ? mc.getChat(-dialogId) : null;
+        TLGen_User user = dialogId > 0 ? mc.getUser(dialogId) : null;
+        TLGen_Chat chat = dialogId < 0 ? mc.getChat(-dialogId) : null;
         boolean self = user != null && user.id == UserConfig.getInstance(account).getClientUserId();
         ArrayList<Long> one = new ArrayList<>();
         one.add(dialogId);
@@ -125,7 +125,7 @@ public class MgProfileTools {
         return sections;
     }
 
-    private static void shareMention(BaseFragment f, int account, long dialogId, TLRPC.User user, TLRPC.Chat chat) {
+    private static void shareMention(BaseFragment f, int account, long dialogId, TLGen_User user, TLGen_Chat chat) {
         String text;
         if (user != null) {
             String un = UserObject.getPublicUsername(user);
@@ -149,16 +149,16 @@ public class MgProfileTools {
     }
 
     /** Siz egasi yoki admin-tayinlash huquqiga ega bo'lgan kanalni tanlab, foydalanuvchini admin qilish */
-    private static void addAsChannelAdmin(BaseFragment f, int account, TLRPC.User user) {
+    private static void addAsChannelAdmin(BaseFragment f, int account, TLGen_User user) {
         MessagesController mc = MessagesController.getInstance(account);
-        ArrayList<TLRPC.Chat> channels = new ArrayList<>();
-        ArrayList<TLRPC.Dialog> all = mc.getAllDialogs();
+        ArrayList<TLGen_Chat> channels = new ArrayList<>();
+        ArrayList<TLGen_Dialog> all = mc.getAllDialogs();
         for (int i = 0; i < all.size(); i++) {
-            TLRPC.Dialog d = all.get(i);
+            TLGen_Dialog d = all.get(i);
             if (d == null || d.id >= 0) {
                 continue;
             }
-            TLRPC.Chat c = mc.getChat(-d.id);
+            TLGen_Chat c = mc.getChat(-d.id);
             if (c != null && ChatObject.isChannel(c) && !ChatObject.isNotInChat(c) && ChatObject.canAddAdmins(c)) {
                 channels.add(c);
             }
@@ -170,14 +170,14 @@ public class MgProfileTools {
         CharSequence[] names = new CharSequence[channels.size()];
         int[] icons = new int[channels.size()];
         for (int i = 0; i < channels.size(); i++) {
-            TLRPC.Chat c = channels.get(i);
+            TLGen_Chat c = channels.get(i);
             names[i] = c.title;
             icons[i] = ChatObject.isChannelAndNotMegaGroup(c) ? R.drawable.msg_channel : R.drawable.msg_groups;
         }
         AlertDialog.Builder b = new AlertDialog.Builder(f.getParentActivity(), f.getResourceProvider());
         b.setTitle(MgLang.t("Qaysi kanalga tahrirchi qilinsin?"));
         b.setItems(names, icons, (d, w) -> {
-            TLRPC.Chat c = channels.get(w);
+            TLGen_Chat c = channels.get(w);
             ChatRightsEditActivity edit = new ChatRightsEditActivity(user.id, c.id, null, null, null, "", ChatRightsEditActivity.TYPE_ADMIN, true, true, null);
             f.presentFragment(edit);
         });

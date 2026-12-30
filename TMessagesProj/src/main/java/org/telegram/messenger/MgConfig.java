@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import org.telegram.tlgen.*;
 
 /**
  * MilliyGram sozlamalari va yordamchi funksiyalari.
@@ -731,13 +732,13 @@ public class MgConfig {
     }
 
     /** Yashirin rejim: ro'yxatda faqat yashirin chatlar qoladi */
-    public static java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> onlyHidden(int account, java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs) {
+    public static java.util.ArrayList<TLGen_Dialog> onlyHidden(int account, java.util.ArrayList<TLGen_Dialog> dialogs) {
         return onlyHidden(account, dialogs, null);
     }
 
     /** space == null — PIN bo'limi; aks holda shu iboraning chatlari */
-    public static java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> onlyHidden(int account, java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs, String space) {
-        java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> result = new java.util.ArrayList<>();
+    public static java.util.ArrayList<TLGen_Dialog> onlyHidden(int account, java.util.ArrayList<TLGen_Dialog> dialogs, String space) {
+        java.util.ArrayList<TLGen_Dialog> result = new java.util.ArrayList<>();
         if (dialogs == null) {
             return result;
         }
@@ -746,7 +747,7 @@ public class MgConfig {
             return result;
         }
         for (int i = 0, n = dialogs.size(); i < n; i++) {
-            org.telegram.tgnet.TLRPC.Dialog d = dialogs.get(i);
+            TLGen_Dialog d = dialogs.get(i);
             if (d != null && hidden.contains(d.id)) {
                 result.add(d);
             }
@@ -755,7 +756,7 @@ public class MgConfig {
     }
 
     /** Ro'yxatdan yashirin chatlarni olib tashlaydi (asl ro'yxat o'zgarmaydi) */
-    public static java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> filterHidden(int account, java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs) {
+    public static java.util.ArrayList<TLGen_Dialog> filterHidden(int account, java.util.ArrayList<TLGen_Dialog> dialogs) {
         if (dialogs == null) {
             return null;
         }
@@ -765,7 +766,7 @@ public class MgConfig {
         }
         boolean found = false;
         for (int i = 0, n = dialogs.size(); i < n; i++) {
-            org.telegram.tgnet.TLRPC.Dialog d = dialogs.get(i);
+            TLGen_Dialog d = dialogs.get(i);
             if (d != null && hidden.contains(d.id)) {
                 found = true;
                 break;
@@ -774,9 +775,9 @@ public class MgConfig {
         if (!found) {
             return dialogs;
         }
-        java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> result = new java.util.ArrayList<>(dialogs.size());
+        java.util.ArrayList<TLGen_Dialog> result = new java.util.ArrayList<>(dialogs.size());
         for (int i = 0, n = dialogs.size(); i < n; i++) {
-            org.telegram.tgnet.TLRPC.Dialog d = dialogs.get(i);
+            TLGen_Dialog d = dialogs.get(i);
             if (d == null || !hidden.contains(d.id)) {
                 result.add(d);
             }

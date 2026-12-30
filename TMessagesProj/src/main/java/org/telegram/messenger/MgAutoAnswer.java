@@ -11,6 +11,7 @@ import android.text.TextUtils;
 
 import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -148,7 +149,7 @@ public class MgAutoAnswer {
             boolean changed = false;
             for (int i = 0; i < targets.size(); i++) {
                 long did = targets.get(i);
-                TLRPC.User u = mc.getUser(did);
+                TLGen_User u = mc.getUser(did);
                 if (u == null || u.bot || u.support || u.id == self || UserObject.isService(u.id) || UserObject.isDeleted(u)) {
                     continue;
                 }

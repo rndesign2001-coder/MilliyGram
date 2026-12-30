@@ -15,8 +15,7 @@ import org.telegram.messenger.MgConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.SerializedData;
-import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 
@@ -112,15 +111,15 @@ public class MgGhostMode {
         setPrivacy(account, want, done);
     }
 
-    private static TLRPC.InputPrivacyKey keyFor(int type) {
+    private static TLGen_InputPrivacyKey keyFor(int type) {
         switch (type) {
             case ContactsController.PRIVACY_RULES_TYPE_PHONE:
-                return new TLRPC.TL_inputPrivacyKeyPhoneNumber();
+                return TLGen_InputPrivacyKey.inputPrivacyKeyPhoneNumber;
             case ContactsController.PRIVACY_RULES_TYPE_FORWARDS:
-                return new TLRPC.TL_inputPrivacyKeyForwards();
+                return TLGen_InputPrivacyKey.inputPrivacyKeyForwards;
             case ContactsController.PRIVACY_RULES_TYPE_LASTSEEN:
             default:
-                return new TLRPC.TL_inputPrivacyKeyStatusTimestamp();
+                return TLGen_InputPrivacyKey.inputPrivacyKeyStatusTimestamp;
         }
     }
 
@@ -146,32 +145,32 @@ public class MgGhostMode {
         final int[] pending = {TYPES.length};
         final String[] error = {null};
         for (int type : TYPES) {
-            ArrayList<TLRPC.InputPrivacyRule> newRules = new ArrayList<>();
+            ArrayList<TLGen_InputPrivacyRule> newRules = new ArrayList<>();
             if (enable) {
                 backup(account, type, cc.getPrivacyRules(type));
-                newRules.add(new TLRPC.TL_inputPrivacyValueDisallowAll());
+                newRules.add(new TLGen_InputPrivacyRule_inputPrivacyValueDisallowAll());
             } else {
-                ArrayList<TLRPC.PrivacyRule> old = restore(account, type);
+                ArrayList<TLGen_PrivacyRule> old = restore(account, type);
                 if (old == null || old.isEmpty()) {
-                    newRules.add(new TLRPC.TL_inputPrivacyValueAllowContacts());
+                    newRules.add(new TLGen_InputPrivacyRule_inputPrivacyValueAllowContacts());
                 } else {
-                    for (TLRPC.PrivacyRule rule : old) {
-                        TLRPC.InputPrivacyRule input = toInput(account, rule);
+                    for (TLGen_PrivacyRule rule : old) {
+                        TLGen_InputPrivacyRule input = toInput(account, rule);
                         if (input != null) {
                             newRules.add(input);
                         }
                     }
                     if (newRules.isEmpty()) {
-                        newRules.add(new TLRPC.TL_inputPrivacyValueAllowContacts());
+                        newRules.add(new TLGen_InputPrivacyRule_inputPrivacyValueAllowContacts());
                     }
                 }
             }
-            TL_account.setPrivacy req = new TL_account.setPrivacy();
+            TLMethod_account_setPrivacy req = new TLMethod_account_setPrivacy();
             req.key = keyFor(type);
             req.rules = newRules;
             ConnectionsManager.getInstance(account).sendRequest(req, (response, err) -> AndroidUtilities.runOnUIThread(() -> {
-                if (response instanceof TL_account.privacyRules) {
-                    TL_account.privacyRules rules = (TL_account.privacyRules) response;
+                if (response instanceof TLGen_account_PrivacyRules) {
+                    TLGen_account_PrivacyRules rules = (TLGen_account_PrivacyRules) response;
                     MessagesController.getInstance(account).putUsers(rules.users, false);
                     MessagesController.getInstance(account).putChats(rules.chats, false);
                     cc.setPrivacyRules(rules.rules, type);
@@ -189,12 +188,12 @@ public class MgGhostMode {
         }
     }
 
-    private static void backup(int account, int type, ArrayList<TLRPC.PrivacyRule> rules) {
+    private static void backup(int account, int type, ArrayList<TLGen_PrivacyRule> rules) {
         try {
             SerializedData data = new SerializedData();
             data.writeInt32(rules == null ? 0 : rules.size());
             if (rules != null) {
-                for (TLRPC.PrivacyRule rule : rules) {
+                for (TLGen_PrivacyRule rule : rules) {
                     rule.serializeToStream(data);
                 }
             }
@@ -205,7 +204,7 @@ public class MgGhostMode {
         }
     }
 
-    private static ArrayList<TLRPC.PrivacyRule> restore(int account, int type) {
+    private static ArrayList<TLGen_PrivacyRule> restore(int account, int type) {
         try {
             String s = MgConfig.getString("ghost_backup_" + account + "_" + type, null);
             if (s == null) {
@@ -213,9 +212,9 @@ public class MgGhostMode {
             }
             SerializedData data = new SerializedData(Base64.decode(s, Base64.NO_WRAP));
             int count = data.readInt32(false);
-            ArrayList<TLRPC.PrivacyRule> result = new ArrayList<>();
+            ArrayList<TLGen_PrivacyRule> result = new ArrayList<>();
             for (int i = 0; i < count; i++) {
-                TLRPC.PrivacyRule rule = TLRPC.PrivacyRule.TLdeserialize(data, data.readInt32(false), false);
+                TLGen_PrivacyRule rule = TLGen_PrivacyRule.TLdeserialize(data, data.readInt32(false), false);
                 if (rule != null) {
                     result.add(rule);
                 }
@@ -228,49 +227,49 @@ public class MgGhostMode {
         }
     }
 
-    private static TLRPC.InputPrivacyRule toInput(int account, TLRPC.PrivacyRule rule) {
+    private static TLGen_InputPrivacyRule toInput(int account, TLGen_PrivacyRule rule) {
         MessagesController mc = MessagesController.getInstance(account);
-        if (rule instanceof TLRPC.TL_privacyValueAllowAll) {
-            return new TLRPC.TL_inputPrivacyValueAllowAll();
-        } else if (rule instanceof TLRPC.TL_privacyValueAllowContacts) {
-            return new TLRPC.TL_inputPrivacyValueAllowContacts();
-        } else if (rule instanceof TLRPC.TL_privacyValueDisallowAll) {
-            return new TLRPC.TL_inputPrivacyValueDisallowAll();
-        } else if (rule instanceof TLRPC.TL_privacyValueDisallowContacts) {
-            return new TLRPC.TL_inputPrivacyValueDisallowContacts();
-        } else if (rule instanceof TLRPC.TL_privacyValueAllowCloseFriends) {
-            return new TLRPC.TL_inputPrivacyValueAllowCloseFriends();
-        } else if (rule instanceof TLRPC.TL_privacyValueAllowPremium) {
-            return new TLRPC.TL_inputPrivacyValueAllowPremium();
-        } else if (rule instanceof TLRPC.TL_privacyValueAllowBots) {
-            return new TLRPC.TL_inputPrivacyValueAllowBots();
-        } else if (rule instanceof TLRPC.TL_privacyValueDisallowBots) {
-            return new TLRPC.TL_inputPrivacyValueDisallowBots();
-        } else if (rule instanceof TLRPC.TL_privacyValueAllowUsers) {
-            TLRPC.TL_inputPrivacyValueAllowUsers r = new TLRPC.TL_inputPrivacyValueAllowUsers();
-            for (Long id : ((TLRPC.TL_privacyValueAllowUsers) rule).users) {
-                TLRPC.InputUser u = mc.getInputUser(id);
+        if (rule instanceof TLGen_PrivacyRule_privacyValueAllowAll) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueAllowAll();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueAllowContacts) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueAllowContacts();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueDisallowAll) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueDisallowAll();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueDisallowContacts) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueDisallowContacts();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueAllowCloseFriends) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueAllowCloseFriends();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueAllowPremium) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueAllowPremium();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueAllowBots) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueAllowBots();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueDisallowBots) {
+            return new TLGen_InputPrivacyRule_inputPrivacyValueDisallowBots();
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueAllowUsers) {
+            TLGen_InputPrivacyRule_inputPrivacyValueAllowUsers r = new TLGen_InputPrivacyRule_inputPrivacyValueAllowUsers();
+            for (Long id : ((TLGen_PrivacyRule_privacyValueAllowUsers) rule).users) {
+                TLGen_InputUser u = mc.getInputUser(id);
                 if (u != null) {
                     r.users.add(u);
                 }
             }
             return r;
-        } else if (rule instanceof TLRPC.TL_privacyValueDisallowUsers) {
-            TLRPC.TL_inputPrivacyValueDisallowUsers r = new TLRPC.TL_inputPrivacyValueDisallowUsers();
-            for (Long id : ((TLRPC.TL_privacyValueDisallowUsers) rule).users) {
-                TLRPC.InputUser u = mc.getInputUser(id);
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueDisallowUsers) {
+            TLGen_InputPrivacyRule_inputPrivacyValueDisallowUsers r = new TLGen_InputPrivacyRule_inputPrivacyValueDisallowUsers();
+            for (Long id : ((TLGen_PrivacyRule_privacyValueDisallowUsers) rule).users) {
+                TLGen_InputUser u = mc.getInputUser(id);
                 if (u != null) {
                     r.users.add(u);
                 }
             }
             return r;
-        } else if (rule instanceof TLRPC.TL_privacyValueAllowChatParticipants) {
-            TLRPC.TL_inputPrivacyValueAllowChatParticipants r = new TLRPC.TL_inputPrivacyValueAllowChatParticipants();
-            r.chats.addAll(((TLRPC.TL_privacyValueAllowChatParticipants) rule).chats);
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueAllowChatParticipants) {
+            TLGen_InputPrivacyRule_inputPrivacyValueAllowChatParticipants r = new TLGen_InputPrivacyRule_inputPrivacyValueAllowChatParticipants();
+            r.chats.addAll(((TLGen_PrivacyRule_privacyValueAllowChatParticipants) rule).chats);
             return r;
-        } else if (rule instanceof TLRPC.TL_privacyValueDisallowChatParticipants) {
-            TLRPC.TL_inputPrivacyValueDisallowChatParticipants r = new TLRPC.TL_inputPrivacyValueDisallowChatParticipants();
-            r.chats.addAll(((TLRPC.TL_privacyValueDisallowChatParticipants) rule).chats);
+        } else if (rule instanceof TLGen_PrivacyRule_privacyValueDisallowChatParticipants) {
+            TLGen_InputPrivacyRule_inputPrivacyValueDisallowChatParticipants r = new TLGen_InputPrivacyRule_inputPrivacyValueDisallowChatParticipants();
+            r.chats.addAll(((TLGen_PrivacyRule_privacyValueDisallowChatParticipants) rule).chats);
             return r;
         }
         return null;

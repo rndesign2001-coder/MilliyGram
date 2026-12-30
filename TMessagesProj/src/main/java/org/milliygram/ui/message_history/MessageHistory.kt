@@ -12,6 +12,7 @@ import org.telegram.messenger.MessageObject
 import org.telegram.messenger.R
 import org.telegram.messenger.UserObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
@@ -27,8 +28,8 @@ class MessageHistory(val msg: MessageObject, var dialogId: Long) : BaseFragment(
 
     private val keyboardView: CustomPhoneKeyboardView? = null
     private var avatarContainer: ChatAvatarContainer? = null
-    var user: TLRPC.User? = null
-    var chat: TLRPC.Chat? = null
+    var user: TLGen_User? = null
+    var chat: TLGen_Chat? = null
     lateinit var msgHistoryAdapter: MsgHistoryAdapter
 
     init {

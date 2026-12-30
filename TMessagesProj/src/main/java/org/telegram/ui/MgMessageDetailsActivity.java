@@ -20,6 +20,7 @@ import org.telegram.messenger.MgLang;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -70,7 +71,7 @@ public class MgMessageDetailsActivity extends BaseFragment {
     }
 
     /** Ism, @username va ID — alohida qatorlarda */
-    private String peerFull(TLRPC.Peer peer) {
+    private String peerFull(TLGen_Peer peer) {
         if (peer == null) {
             return null;
         }
@@ -78,7 +79,7 @@ public class MgMessageDetailsActivity extends BaseFragment {
         long id = MessageObject.getPeerId(peer);
         StringBuilder sb = new StringBuilder();
         if (id > 0) {
-            TLRPC.User u = mc.getUser(id);
+            TLGen_User u = mc.getUser(id);
             sb.append(u == null ? "?" : UserObject.getUserName(u));
             String un = u == null ? null : UserObject.getPublicUsername(u);
             if (!TextUtils.isEmpty(un)) {
@@ -86,7 +87,7 @@ public class MgMessageDetailsActivity extends BaseFragment {
             }
             sb.append('\n').append(id);
         } else {
-            TLRPC.Chat c = mc.getChat(-id);
+            TLGen_Chat c = mc.getChat(-id);
             sb.append(c == null ? "?" : c.title);
             String un = c == null ? null : ChatObject.getPublicUsername(c);
             if (!TextUtils.isEmpty(un)) {
@@ -202,10 +203,10 @@ public class MgMessageDetailsActivity extends BaseFragment {
             addRow(main, context, MgLang.t("Javob"), "#" + msg.reply_to.reply_to_msg_id);
         }
         if (msg.via_bot_id != 0) {
-            TLRPC.User bot = getMessagesController().getUser(msg.via_bot_id);
+            TLGen_User bot = getMessagesController().getUser(msg.via_bot_id);
             addRow(main, context, MgLang.t("Bot orqali"), bot == null ? String.valueOf(msg.via_bot_id) : "@" + UserObject.getPublicUsername(bot) + "\n" + msg.via_bot_id);
         }
-        TLRPC.Chat chat = message.getDialogId() < 0 ? getMessagesController().getChat(-message.getDialogId()) : null;
+        TLGen_Chat chat = message.getDialogId() < 0 ? getMessagesController().getChat(-message.getDialogId()) : null;
         if (chat != null && ChatObject.isForum(chat)) {
             try {
                 long topic = MessageObject.getTopicId(currentAccount, msg, true);

@@ -22,7 +22,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.MgGrowth;
 import org.telegram.messenger.R;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.UItem;
@@ -82,7 +82,7 @@ public class MgGrowthActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        TLRPC.Chat c = getMessagesController().getChat(chatId);
+        TLGen_Chat c = getMessagesController().getChat(chatId);
         return c != null ? c.title : org.telegram.messenger.MgLang.t("Obunachilar kundaligi");
     }
 
@@ -319,7 +319,7 @@ public class MgGrowthActivity extends UniversalFragment {
 
     /** "Eng yaxshi vaqt" bo'limi: 24 soatlik faollik ustunlari va tavsiya */
     private void fillBestTime(Context ctx, ArrayList<UItem> items) {
-        TLRPC.Chat c = getMessagesController().getChat(chatId);
+        TLGen_Chat c = getMessagesController().getChat(chatId);
         if (c == null || !ChatObject.isChannel(c)) {
             return;
         }

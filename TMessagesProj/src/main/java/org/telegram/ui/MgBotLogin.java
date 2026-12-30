@@ -18,6 +18,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.MgTL;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -31,7 +32,7 @@ public class MgBotLogin {
 
     private static boolean loggingIn;
 
-    public static void show(BaseFragment fragment, int account, Utilities.Callback<TLRPC.TL_auth_authorization> onSuccess) {
+    public static void show(BaseFragment fragment, int account, Utilities.Callback<TLGen_auth_Authorization_authorization> onSuccess) {
         show(fragment, account, onSuccess, "", null);
     }
 
@@ -52,7 +53,7 @@ public class MgBotLogin {
         return t != null && t.matches("^\\d{5,}:[A-Za-z0-9_-]{30,}$");
     }
 
-    private static void show(BaseFragment fragment, int account, Utilities.Callback<TLRPC.TL_auth_authorization> onSuccess, String prefill, String errorText) {
+    private static void show(BaseFragment fragment, int account, Utilities.Callback<TLGen_auth_Authorization_authorization> onSuccess, String prefill, String errorText) {
         Context context = fragment.getParentActivity();
         if (context == null) {
             return;
@@ -166,7 +167,7 @@ public class MgBotLogin {
         return org.telegram.messenger.MgLang.t("Xato: ") + t;
     }
 
-    private static void login(BaseFragment fragment, int account, String token, Utilities.Callback<TLRPC.TL_auth_authorization> onSuccess) {
+    private static void login(BaseFragment fragment, int account, String token, Utilities.Callback<TLGen_auth_Authorization_authorization> onSuccess) {
         Context context = fragment.getParentActivity();
         if (context == null || loggingIn) {
             return;
@@ -202,8 +203,8 @@ public class MgBotLogin {
             if (fragment.getParentActivity() == null) {
                 return;
             }
-            if (response instanceof TLRPC.TL_auth_authorization) {
-                onSuccess.run((TLRPC.TL_auth_authorization) response);
+            if (response instanceof TLGen_auth_Authorization_authorization) {
+                onSuccess.run((TLGen_auth_Authorization_authorization) response);
             } else {
                 show(fragment, account, onSuccess, token, mapError(error));
             }

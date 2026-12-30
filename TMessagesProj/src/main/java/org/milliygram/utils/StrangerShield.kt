@@ -11,6 +11,7 @@ import org.telegram.messenger.NotificationsController
 import org.telegram.messenger.UserConfig
 import org.telegram.messenger.UserObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tlgen.*;
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicIntegerArray
 
@@ -163,7 +164,7 @@ object StrangerShield {
      * 333000 / 42777) and Telegram support staff (`user.support`) must stay in the main chat list.
      */
     @JvmStatic
-    fun isStranger(user: TLRPC.User?): Boolean =
+    fun isStranger(user: TLGen_User?): Boolean =
         user != null && !user.contact && !user.bot && !user.support &&
             !UserObject.isUserSelf(user) && !UserObject.isService(user.id)
 
@@ -174,7 +175,7 @@ object StrangerShield {
      * explicitly via [capture].
      */
     @JvmStatic
-    fun belongsInInbox(account: Int, user: TLRPC.User?, dialogId: Long): Boolean {
+    fun belongsInInbox(account: Int, user: TLGen_User?, dialogId: Long): Boolean {
         // Must come first. [allowed] and [captured] are read below, and until ensureLoaded() has run they
         // are empty -- so a whitelisted stranger would fail the trust check and get filed anyway. It used
         // to be reached only via isEnabled() on the last line, i.e. AFTER both sets were consulted.

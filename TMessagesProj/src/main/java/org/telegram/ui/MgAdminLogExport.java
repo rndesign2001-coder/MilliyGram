@@ -17,7 +17,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MgLang;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.BulletinFactory;
 
@@ -41,7 +41,7 @@ public final class MgAdminLogExport {
         return LocaleController.formatDateTime(date, true);
     }
 
-    public static void export(BaseFragment f, TLRPC.Chat chat, ArrayList<MessageObject> messages) {
+    public static void export(BaseFragment f, TLGen_Chat chat, ArrayList<MessageObject> messages) {
         if (f.getParentActivity() == null) {
             return;
         }
@@ -57,8 +57,8 @@ public final class MgAdminLogExport {
             if (m == null || m.isDateObject || m.currentEvent == null) {
                 continue;
             }
-            TLRPC.TL_channelAdminLogEvent e = m.currentEvent;
-            boolean deletedContent = e.action instanceof TLRPC.TL_channelAdminLogEventActionDeleteMessage && m.realDate != 0;
+            TLGen_ChannelAdminLogEvent e = m.currentEvent;
+            boolean deletedContent = e.action instanceof TLGen_ChannelAdminLogEventAction_channelAdminLogEventActionDeleteMessage && m.realDate != 0;
             CharSequence text = m.messageText;
             if (TextUtils.isEmpty(text) && m.caption != null) {
                 text = m.caption;

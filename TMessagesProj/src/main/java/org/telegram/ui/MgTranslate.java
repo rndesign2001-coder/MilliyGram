@@ -11,6 +11,7 @@ import org.telegram.messenger.MgConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.TranslateAlert2;
@@ -119,7 +120,7 @@ public class MgTranslate {
             google(src, lang, done);
             return;
         }
-        TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
+        TLMethod_messages_translateText req = new TLMethod_messages_translateText();
         req.flags |= 2;
         TLRPC.TL_textWithEntities t = new TLRPC.TL_textWithEntities();
         t.text = src;
@@ -130,9 +131,9 @@ public class MgTranslate {
         req.to_lang = lang;
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             TLRPC.TL_textWithEntities result = null;
-            if (res instanceof TLRPC.TL_messages_translateResult
-                    && !((TLRPC.TL_messages_translateResult) res).result.isEmpty()) {
-                result = ((TLRPC.TL_messages_translateResult) res).result.get(0);
+            if (res instanceof TLGen_messages_TranslatedText
+                    && !((TLGen_messages_TranslatedText) res).result.isEmpty()) {
+                result = ((TLGen_messages_TranslatedText) res).result.get(0);
             }
             boolean unchanged = result == null || result.text == null || result.text.trim().equals(src.trim());
             if (!unchanged) {

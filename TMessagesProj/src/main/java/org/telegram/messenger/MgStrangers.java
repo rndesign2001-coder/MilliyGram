@@ -7,7 +7,7 @@
 
 package org.telegram.messenger;
 
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.Set;
@@ -88,12 +88,12 @@ public class MgStrangers {
     }
 
     /** Kontaktda yo'q, bot emas, o'zingiz emas, Telegram xizmati emas */
-    public static boolean isStranger(TLRPC.User user) {
+    public static boolean isStranger(TLGen_User user) {
         return user != null && !user.contact && !user.bot && !user.support
                 && !UserObject.isUserSelf(user) && !UserObject.isService(user.id);
     }
 
-    public static boolean belongsInInbox(int account, TLRPC.User user, long dialogId) {
+    public static boolean belongsInInbox(int account, TLGen_User user, long dialogId) {
         if (!isEnabled(account) || dialogId <= 0) {
             return false;
         }
@@ -142,14 +142,14 @@ public class MgStrangers {
     }
 
     /** Asosiy ro'yxatdan notanishlarni olib tashlaydi (hech narsa o'zgarmasa — o'sha ro'yxatning o'zi) */
-    public static ArrayList<TLRPC.Dialog> filter(int account, ArrayList<TLRPC.Dialog> list) {
+    public static ArrayList<TLGen_Dialog> filter(int account, ArrayList<TLGen_Dialog> list) {
         if (list == null || !isEnabled(account)) {
             return list;
         }
         MessagesController mc = MessagesController.getInstance(account);
-        ArrayList<TLRPC.Dialog> out = null;
+        ArrayList<TLGen_Dialog> out = null;
         for (int i = 0; i < list.size(); i++) {
-            TLRPC.Dialog d = list.get(i);
+            TLGen_Dialog d = list.get(i);
             boolean inbox = d != null && d.id > 0 && !DialogObject.isEncryptedDialog(d.id) && belongsInInbox(account, mc.getUser(d.id), d.id);
             if (inbox && out == null) {
                 out = new ArrayList<>(list.size());
@@ -170,9 +170,9 @@ public class MgStrangers {
         }
         MessagesController mc = MessagesController.getInstance(account);
         int c = 0;
-        ArrayList<TLRPC.Dialog> all = mc.getAllDialogs();
+        ArrayList<TLGen_Dialog> all = mc.getAllDialogs();
         for (int i = 0; i < all.size(); i++) {
-            TLRPC.Dialog d = all.get(i);
+            TLGen_Dialog d = all.get(i);
             if (d != null && d.id > 0 && belongsInInbox(account, mc.getUser(d.id), d.id)) {
                 c++;
             }

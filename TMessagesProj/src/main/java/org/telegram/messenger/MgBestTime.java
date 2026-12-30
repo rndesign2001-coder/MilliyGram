@@ -8,7 +8,7 @@ package org.telegram.messenger;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_stats;
+import org.telegram.tlgen.*;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -123,15 +123,15 @@ public final class MgBestTime {
             return;
         }
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.Chat chat = mc.getChat(chatId);
+        TLGen_Chat chat = mc.getChat(chatId);
         if (chat == null || !ChatObject.isChannel(chat)) {
             done.run(c);
             return;
         }
-        TLRPC.TL_channels_getFullChannel req = new TLRPC.TL_channels_getFullChannel();
+        TLMethod_channels_getFullChannel req = new TLMethod_channels_getFullChannel();
         req.channel = mc.getInputChannel(chatId);
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-            TLRPC.ChatFull full = res instanceof TLRPC.TL_messages_chatFull ? ((TLRPC.TL_messages_chatFull) res).full_chat : null;
+            TLGen_ChatFull full = res instanceof TLGen_messages_ChatFull ? ((TLGen_messages_ChatFull) res).full_chat : null;
             Utilities.Callback<Result> finish = r -> {
                 if (r != null && !r.isEmpty()) {
                     r.time = System.currentTimeMillis();
@@ -163,35 +163,35 @@ public final class MgBestTime {
         MessagesController mc = MessagesController.getInstance(account);
         TLObject req;
         if (megagroup) {
-            TL_stats.TL_getMegagroupStats r = new TL_stats.TL_getMegagroupStats();
+            TLMethod_stats_getMegagroupStats r = new TLMethod_stats_getMegagroupStats();
             r.channel = mc.getInputChannel(chatId);
             req = r;
         } else {
-            TL_stats.TL_getBroadcastStats r = new TL_stats.TL_getBroadcastStats();
+            TLMethod_stats_getBroadcastStats r = new TLMethod_stats_getBroadcastStats();
             r.channel = mc.getInputChannel(chatId);
             req = r;
         }
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-            TL_stats.StatsGraph graph = null;
-            if (res instanceof TL_stats.TL_broadcastStats) {
-                graph = ((TL_stats.TL_broadcastStats) res).top_hours_graph;
-            } else if (res instanceof TL_stats.TL_megagroupStats) {
-                graph = ((TL_stats.TL_megagroupStats) res).top_hours_graph;
+            TLGen_StatsGraph graph = null;
+            if (res instanceof TLGen_stats_BroadcastStats) {
+                graph = ((TLGen_stats_BroadcastStats) res).top_hours_graph;
+            } else if (res instanceof TLGen_stats_MegagroupStats) {
+                graph = ((TLGen_stats_MegagroupStats) res).top_hours_graph;
             }
             handleGraph(account, dc, graph, cb);
         }, null, null, 0, dc, ConnectionsManager.ConnectionTypeGeneric, true);
     }
 
-    private static void handleGraph(int account, int dc, TL_stats.StatsGraph graph, Utilities.Callback<Result> cb) {
-        if (graph instanceof TL_stats.TL_statsGraph) {
-            Result r = parseGraph(((TL_stats.TL_statsGraph) graph).json.data);
+    private static void handleGraph(int account, int dc, TLGen_StatsGraph graph, Utilities.Callback<Result> cb) {
+        if (graph instanceof TLGen_StatsGraph_statsGraph) {
+            Result r = parseGraph(((TLGen_StatsGraph_statsGraph) graph).json.data);
             AndroidUtilities.runOnUIThread(() -> cb.run(r));
-        } else if (graph instanceof TL_stats.TL_statsGraphAsync) {
-            TL_stats.TL_loadAsyncGraph r = new TL_stats.TL_loadAsyncGraph();
-            r.token = ((TL_stats.TL_statsGraphAsync) graph).token;
+        } else if (graph instanceof TLGen_StatsGraph_statsGraphAsync) {
+            TLMethod_stats_loadAsyncGraph r = new TLMethod_stats_loadAsyncGraph();
+            r.token = ((TLGen_StatsGraph_statsGraphAsync) graph).token;
             ConnectionsManager.getInstance(account).sendRequest(r, (res, err) -> {
-                if (res instanceof TL_stats.StatsGraph) {
-                    handleGraph(account, dc, (TL_stats.StatsGraph) res, cb);
+                if (res instanceof TLGen_StatsGraph) {
+                    handleGraph(account, dc, (TLGen_StatsGraph) res, cb);
                 } else {
                     AndroidUtilities.runOnUIThread(() -> cb.run(null));
                 }
@@ -245,13 +245,13 @@ public final class MgBestTime {
     /** Statistika yopiq kanallar: oxirgi postlarning ko'rishlari joylangan soati bo'yicha */
     private static void loadPosts(int account, long chatId, Utilities.Callback<Result> cb) {
         MessagesController mc = MessagesController.getInstance(account);
-        TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+        TLMethod_messages_getHistory req = new TLMethod_messages_getHistory();
         req.peer = mc.getInputPeer(-chatId);
         req.limit = 100;
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
             Result r = null;
-            if (res instanceof TLRPC.messages_Messages) {
-                ArrayList<TLRPC.Message> msgs = ((TLRPC.messages_Messages) res).messages;
+            if (res instanceof TLGen_messages_Messages) {
+                ArrayList<TLRPC.Message> msgs = ((TLGen_messages_Messages) res).messages;
                 int now = ConnectionsManager.getInstance(account).getCurrentTime();
                 float[] sum = new float[24];
                 int[] cnt = new int[24];

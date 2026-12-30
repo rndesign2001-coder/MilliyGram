@@ -15,7 +15,7 @@ import org.telegram.messenger.MgLang;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
@@ -67,8 +67,8 @@ public class MgDeletedChatsActivity extends UniversalFragment {
             }
             MessagesStorage storage = MessagesStorage.getInstance(account);
             storage.getStorageQueue().postRunnable(() -> {
-                final ArrayList<TLRPC.User> users = userIds.isEmpty() ? new ArrayList<>() : storage.getUsers(userIds);
-                final ArrayList<TLRPC.Chat> chatList = chatIds.isEmpty() ? new ArrayList<>() : storage.getChats(chatIds);
+                final ArrayList<TLGen_User> users = userIds.isEmpty() ? new ArrayList<>() : storage.getUsers(userIds);
+                final ArrayList<TLGen_Chat> chatList = chatIds.isEmpty() ? new ArrayList<>() : storage.getChats(chatIds);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (token != loadToken) {
                         return;
@@ -138,7 +138,7 @@ public class MgDeletedChatsActivity extends UniversalFragment {
         if (dialogId > 0) {
             return 0;
         }
-        TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
+        TLGen_Chat chat = getMessagesController().getChat(-dialogId);
         return chat != null && ChatObject.isChannelAndNotMegaGroup(chat) ? 2 : 1;
     }
 
