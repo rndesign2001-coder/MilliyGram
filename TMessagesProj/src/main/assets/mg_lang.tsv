@@ -2128,3 +2128,6 @@ Bir nechta akkaunt ulanganda ilova ochilishi yengillashtirildi	Запуск с �
 Boshqa ilovadan katta fayl ulashilganda ekran qotmaydi	Экран больше не зависает, когда из другого приложения отправляют большой файл	The screen no longer freezes when a large file is shared from another app
 Qo'ng'iroq tugaganda ilova yopilib qolishi tuzatildi	Исправлено закрытие приложения в конце звонка	Fixed the app closing at the end of a call
 Sekin telefonlarda ilova ochilishi yengillashtirildi	Запуск приложения на медленных телефонах стал легче	The app starts more lightly on slow phones
+Telegram 13.5 yangilanishi qo'shildi	Добавлено обновление Telegram 13.5	The Telegram 13.5 update is included
+Xabarlar uchun yangi uslub: pufaksiz oddiy ko'rinish (Chat sozlamalarida)	Новый стиль сообщений: простой вид без пузырей (в настройках чатов)	New message style: a plain look without bubbles (in Chat Settings)
+Kirish kodi kelgan chat qo'ng'iroq va ekran yozuvi vaqtida yashiriladi	Чат с кодом для входа скрывается во время звонка и записи экрана	The chat with your login code is hidden during calls and screen recording

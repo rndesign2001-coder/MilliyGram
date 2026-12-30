@@ -263,6 +263,9 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Telegram 13.5 yangilanishi qo'shildi",
+            "Xabarlar uchun yangi uslub: pufaksiz oddiy ko'rinish (Chat sozlamalarida)",
+            "Kirish kodi kelgan chat qo'ng'iroq va ekran yozuvi vaqtida yashiriladi",
             "Qo'ng'iroq tugaganda ilova yopilib qolishi tuzatildi",
             "Sekin telefonlarda ilova ochilishi yengillashtirildi",
             "Boshqa ilovadan katta fayl ulashilganda ekran qotmaydi",
@@ -270,7 +273,6 @@ public final class MgUpdater {
             "Bildirishnoma kelganda sekin telefonlarda \"Ilova javob bermayapti\" xatosi kamaytirildi",
             "Bir nechta akkaunt ulanganda ilova ochilishi yengillashtirildi",
             "Ilovadan chiqishda (fonga o'tishda) sekin xotirali telefonlarda qotish tuzatildi",
-            "Pastdan chiqadigan menyulardagi bandlar tugma shaklisiz, oddiy toza ro'yxat ko'rinishiga qaytarildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */
