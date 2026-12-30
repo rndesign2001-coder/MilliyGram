@@ -251,10 +251,29 @@ public class VoIPEglRenderer implements VideoSink {
         // devices that might not be fully spec compliant, so force EGL 1.0 since EGL 1.4 has
         // caused trouble on some weird devices.
         logD("VoIPEglBase.create context, shared: " + (sharedContext != null));
-        eglBase = VoIPEglBase.create(sharedContext, configAttributes);
+        eglBase = createEglBase(sharedContext, configAttributes);
       });
       renderThreadHandler.post(eglSurfaceCreationRunnable);
     }
+  }
+
+  /**
+   * MilliyGram: a driver can refuse a context for a moment (too many of them, a call being torn down). That used to
+   * close the app; now it's tried again, and without one (null) this view drops its frames and the call goes on.
+   */
+  @Nullable
+  private static VoIPEglBase createEglBase(@Nullable EglBase.Context sharedContext, int[] configAttributes) {
+    for (int attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        android.os.SystemClock.sleep(60);
+      }
+      try {
+        return VoIPEglBase.create(sharedContext, configAttributes);
+      } catch (RuntimeException e) {
+        FileLog.e(e);
+      }
+    }
+    return null;
   }
 
   /**
