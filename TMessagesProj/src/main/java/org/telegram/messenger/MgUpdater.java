@@ -276,13 +276,14 @@ public final class MgUpdater {
             "Telegram 13.5 yangilanishi qo'shildi",
             "Xabarlar uchun yangi uslub: pufaksiz oddiy ko'rinish (Chat sozlamalarida)",
             "Kirish kodi kelgan chat qo'ng'iroq va ekran yozuvi vaqtida yashiriladi",
+            "Tahrir tarixini ochganda ilova yopilib qolishi tuzatildi",
+            "Sovg'alar bozorida hamyondagi Gram ham ko'rinadi",
+            "Qo'ng'iroq vaqtida video ochilmasa, ilova yopilib qolmaydi",
             "Qo'ng'iroq tugaganda ilova yopilib qolishi tuzatildi",
             "Sekin telefonlarda ilova ochilishi yengillashtirildi",
             "Boshqa ilovadan katta fayl ulashilganda ekran qotmaydi",
             "Ilova tezroq ochiladi: sozlamalar va profil rasmi endi asosiy oqimni to'xtatmaydi",
             "Bildirishnoma kelganda sekin telefonlarda \"Ilova javob bermayapti\" xatosi kamaytirildi",
-            "Bir nechta akkaunt ulanganda ilova ochilishi yengillashtirildi",
-            "Ilovadan chiqishda (fonga o'tishda) sekin xotirali telefonlarda qotish tuzatildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

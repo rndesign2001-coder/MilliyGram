@@ -2131,3 +2131,6 @@ Sekin telefonlarda ilova ochilishi yengillashtirildi	Запуск приложе
 Telegram 13.5 yangilanishi qo'shildi	Добавлено обновление Telegram 13.5	The Telegram 13.5 update is included
 Xabarlar uchun yangi uslub: pufaksiz oddiy ko'rinish (Chat sozlamalarida)	Новый стиль сообщений: простой вид без пузырей (в настройках чатов)	New message style: a plain look without bubbles (in Chat Settings)
 Kirish kodi kelgan chat qo'ng'iroq va ekran yozuvi vaqtida yashiriladi	Чат с кодом для входа скрывается во время звонка и записи экрана	The chat with your login code is hidden during calls and screen recording
+Tahrir tarixini ochganda ilova yopilib qolishi tuzatildi	Исправлено закрытие приложения при открытии истории правок	The app no longer closes when you open the edit history
+Sovg'alar bozorida hamyondagi Gram ham ko'rinadi	В магазине подарков теперь виден и баланс Gram в кошельке	The gift market now shows the Grams in your wallet too
+Qo'ng'iroq vaqtida video ochilmasa, ilova yopilib qolmaydi	Если видео во время звонка не открылось, приложение больше не закрывается	The app no longer closes if a call's video can't be shown

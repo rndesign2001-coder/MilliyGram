@@ -63,7 +63,10 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.Stars.StarsIntroActivity;
+import org.telegram.ui.TON.GramEarningsWithdraw;
 import org.telegram.ui.TON.TONIntroActivity;
+import org.telegram.ui.Wallet.GramWallet;
+import org.telegram.ui.Wallet.WalletActivity;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
 import java.util.ArrayList;
@@ -253,18 +256,36 @@ public class GiftMarketHeader {
         final StarsController tc = StarsController.getTonInstance(currentAccount);
         starsBalanceText.setText(sc.balanceAvailable() ? LocaleController.formatNumber(sc.getBalance().amount, ',') : "…");
         if (tc.balanceAvailable()) {
-            final AmountUtils.Amount ton = tc.getBalanceAmount();
-            tonBalanceText.setText(ton.round(2).asFormatString());
+            // MilliyGram: with the wallet's Grams, like the gift sheet's pill; the menu shows each of the two
+            tonBalanceText.setText(formatGrams(tc.getBalanceAmount().asNano() + walletNano()));
         } else {
             tonBalanceText.setText("…");
         }
+    }
+
+    private boolean withWallet() {
+        return GramEarningsWithdraw.isAvailable(currentAccount);
+    }
+
+    private long walletNano() {
+        return withWallet() ? Math.max(0, GramWallet.getInstance(currentAccount).getBalance()) : 0;
+    }
+
+    private static String formatGrams(long nano) {
+        return AmountUtils.Amount.fromNano(nano, AmountUtils.Currency.TON).round(2).asFormatString();
     }
 
     private void showAccountMenu() {
         if (isSearchFocused()) return;
         final ItemOptions o = ItemOptions.makeOptions(fragment, balanceIsland);
         o.add(R.drawable.market_menu_stars, getString(R.string.GiftMarketMyStars), () -> fragment.presentFragment(new StarsIntroActivity()));
-        o.add(R.drawable.outline_gram_24, getString(R.string.GiftMarketMyMoney), () -> fragment.presentFragment(new TONIntroActivity()));
+        if (withWallet()) {
+            final StarsController tc = StarsController.getTonInstance(currentAccount);
+            o.add(R.drawable.outline_gram_24, getString(R.string.GramEarnings), tc.balanceAvailable() ? formatGrams(tc.getBalanceAmount().asNano()) : "…", () -> fragment.presentFragment(new TONIntroActivity()));
+            o.add(R.drawable.menu_gram_24, getString(R.string.WalletTitle), formatGrams(walletNano()), () -> fragment.presentFragment(new WalletActivity()));
+        } else {
+            o.add(R.drawable.outline_gram_24, getString(R.string.GiftMarketMyMoney), () -> fragment.presentFragment(new TONIntroActivity()));
+        }
         if (balanceMenuHost == null) {
             balanceMenuHost = new GlassPillMenuHost(glass, menuGlassColors(), resourcesProvider, dp(BALANCE_GLASS_PAD));
         }

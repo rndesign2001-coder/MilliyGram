@@ -210,7 +210,11 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
     @Override
     public boolean onFragmentCreate() {
         getNotificationCenter().addObserver(this, NotificationCenter.starBalanceUpdated);
+        getNotificationCenter().addObserver(this, NotificationCenter.walletUpdate);
         getNotificationCenter().addObserver(this, NotificationCenter.starGiftsLoaded);
+        if (org.telegram.ui.TON.GramEarningsWithdraw.isAvailable(currentAccount) && org.telegram.ui.Wallet.GramWallet.getInstance(currentAccount).getAddress() == null) {
+            org.telegram.ui.Wallet.GramWallet.getInstance(currentAccount).invalidateState(); // the header shows its balance
+        }
         StarsController.getInstance(currentAccount).getBalance();
         StarsController.getTonInstance(currentAccount).getBalance();
         return super.onFragmentCreate();
@@ -225,6 +229,7 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
         pendingLinkFilter = null;
         destroyed = true;
         getNotificationCenter().removeObserver(this, NotificationCenter.starBalanceUpdated);
+        getNotificationCenter().removeObserver(this, NotificationCenter.walletUpdate);
         getNotificationCenter().removeObserver(this, NotificationCenter.starGiftsLoaded);
         if (header != null) header.onDestroy();
         super.onFragmentDestroy();
@@ -238,7 +243,7 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
             applyLink(link);
         }
         if (header == null) return;
-        if (id == NotificationCenter.starBalanceUpdated) {
+        if (id == NotificationCenter.starBalanceUpdated || id == NotificationCenter.walletUpdate) {
             header.updateBalance();
         } else if (id == NotificationCenter.starGiftsLoaded) {
             updateHeader();
