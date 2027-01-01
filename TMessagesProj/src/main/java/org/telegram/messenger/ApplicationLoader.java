@@ -585,7 +585,7 @@ public class ApplicationLoader extends Application {
     }
 
     private void initPushServices() {
-        AndroidUtilities.runOnUIThread(() -> {
+        Utilities.globalQueue.postRunnable(() -> { // MilliyGram: asks the system about Google's services, not on the main thread
             if (getPushProvider().hasServices()) {
                 getPushProvider().onRequestPushToken();
             } else {

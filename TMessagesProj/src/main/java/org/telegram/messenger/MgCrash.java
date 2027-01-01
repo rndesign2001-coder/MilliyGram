@@ -104,14 +104,22 @@ public final class MgCrash {
         if (activity == null) {
             return;
         }
-        final String text = read();
-        File f = file();
-        if (f != null) {
-            f.delete();
-        }
-        if (text == null || text.trim().isEmpty()) {
-            return;
-        }
+        Utilities.globalQueue.postRunnable(() -> { // disk: not on the main thread
+            final String text = read();
+            if (text == null) {
+                return;
+            }
+            final File f = file();
+            if (f != null) {
+                f.delete();
+            }
+            if (!text.trim().isEmpty()) {
+                show(activity, text);
+            }
+        });
+    }
+
+    private static void show(Activity activity, String text) {
         AndroidUtilities.runOnUIThread(() -> {
             try {
                 if (activity.isFinishing()) {

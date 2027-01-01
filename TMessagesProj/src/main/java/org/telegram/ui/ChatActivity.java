@@ -36209,7 +36209,7 @@ public class ChatActivity extends BaseFragment implements
         boolean preserveDim = false;
         switch (option) {
             case OPTION_MG_EDIT_HISTORY: {
-                presentFragment(new org.milliygram.ui.message_history.MessageHistory(selectedObject, dialog_id));
+                presentFragment(new org.milliygram.ui.message_history.MessageHistory(selectedObject, dialog_id, this));
                 org.milliygram.review.AppReview.used(org.milliygram.review.AppReview.Feature.EDIT_HISTORY, false);
                 break;
             }

@@ -49,8 +49,18 @@ public final class MgUpdater {
         return BuildConfig.MG_VERSION_NAME;
     }
 
-    /** Google Play'dan o'rnatilganmi */
+    private static volatile Boolean fromPlayStore;
+
+    /** Google Play'dan o'rnatilganmi (ilova ishlab turganda o'zgarmaydi, tizimdan bir marta so'raladi) */
     public static boolean isFromPlayStore() {
+        Boolean cached = fromPlayStore;
+        if (cached == null) {
+            fromPlayStore = cached = readFromPlayStore();
+        }
+        return cached;
+    }
+
+    private static boolean readFromPlayStore() {
         try {
             Context ctx = ApplicationLoader.applicationContext;
             String installer;

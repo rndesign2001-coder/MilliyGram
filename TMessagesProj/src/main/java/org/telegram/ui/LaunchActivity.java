@@ -7448,12 +7448,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         MgShake.start(this);
         MgTranslate.ensureDefaultTarget(); // MilliyGram: tarjima tili
         org.telegram.messenger.MgAutoDelete.start(); // MilliyGram: postlarni avto-o'chirish
-        org.telegram.messenger.MgUpdater.check(this); // MilliyGram: yangi versiya bildirishnomasi
         org.telegram.messenger.MgCrash.showIfAny(this); // MilliyGram: oldingi xato haqida
         org.telegram.messenger.MgUpdater.maybeShowWhatsNew(this); // MilliyGram: yangilangandan keyin "nimalar yangi"
         MgOnboarding.maybeShow(this); // MilliyGram: birinchi ochilishdagi tanishtiruv
         AndroidUtilities.runOnUIThread(() -> {
             if (isResumed) {
+                org.telegram.messenger.MgUpdater.check(this); // MilliyGram: yangi versiya bildirishnomasi (tizimga so'rovlar, ochilishga xalaqit bermasin)
                 MgSessionGuard.check(this, UserConfig.selectedAccount); // MilliyGram: yangi qurilmadan kirish ogohlantirishi
             }
         }, 3000);

@@ -23,7 +23,8 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.SizeNotifierFrameLayout
 import org.milliygram.utils.EditMessage
 
-class MessageHistory(val msg: MessageObject, var dialogId: Long) : BaseFragment() {
+/** [parentChat]: the chat it's opened from. Not ChatActivity.instance: that is null once another chat was opened and closed. */
+class MessageHistory(val msg: MessageObject, var dialogId: Long, private val parentChat: ChatActivity) : BaseFragment() {
 
 
     private val keyboardView: CustomPhoneKeyboardView? = null
@@ -33,8 +34,8 @@ class MessageHistory(val msg: MessageObject, var dialogId: Long) : BaseFragment(
     lateinit var msgHistoryAdapter: MsgHistoryAdapter
 
     init {
-        user = ChatActivity.instance.getCurrentUser()
-        chat = ChatActivity.instance.getCurrentChat()
+        user = parentChat.getCurrentUser()
+        chat = parentChat.getCurrentChat()
     }
 
     override fun createView(context: Context?): View {
@@ -129,7 +130,7 @@ class MessageHistory(val msg: MessageObject, var dialogId: Long) : BaseFragment(
 
         avatarContainer = object : ChatAvatarContainer(
             context,
-            ChatActivity.instance, false, ChatActivity.instance.themeDelegate
+            parentChat, false, parentChat.themeDelegate
         ) {
             override fun useAnimatedSubtitle(): Boolean {
                 return false
