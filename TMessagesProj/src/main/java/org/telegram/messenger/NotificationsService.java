@@ -15,9 +15,13 @@ import android.os.IBinder;
 
 public class NotificationsService extends Service {
 
+    /** MilliyGram: a running service needs no more commands. */
+    static volatile boolean running;
+
     @Override
     public void onCreate() {
         super.onCreate();
+        running = true;
         // MilliyGram: the system restarts this service in the background; it doesn't need the app started at once
         MgStartup.whenWarm(ApplicationLoader::postInitApplication);
     }
@@ -34,6 +38,7 @@ public class NotificationsService extends Service {
 
     public void onDestroy() {
         super.onDestroy();
+        running = false;
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
         if (preferences.getBoolean("pushService", true)) {
             Intent intent = new Intent("org.telegram.start");

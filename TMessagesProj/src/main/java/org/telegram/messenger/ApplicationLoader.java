@@ -525,23 +525,46 @@ public class ApplicationLoader extends Application {
         NotificationCenter.sanitize();
     });
 
+    /** How long the keep-alive service lets an opened screen finish its start. */
+    private static final long PUSH_SERVICE_SCREEN_DELAY = 10_000;
+    private static final Runnable startPushServiceRunnable = ApplicationLoader::startPushServiceNow;
+
+    /**
+     * MilliyGram: after every command to a service Android holds the main thread until all changed settings are on the
+     * disk (QueuedWork.waitToFinish). At start-up there are many of them, and a slow disk took over 5 s: so one command,
+     * only when the service isn't running yet, and after the opened screen has started.
+     */
     public static void startPushService() {
+        AndroidUtilities.runOnUIThread(() -> {
+            AndroidUtilities.cancelRunOnUIThread(startPushServiceRunnable);
+            final boolean screenOpened = ForegroundDetector.getInstance() != null && ForegroundDetector.getInstance().isForeground();
+            AndroidUtilities.runOnUIThread(startPushServiceRunnable, screenOpened ? PUSH_SERVICE_SCREEN_DELAY : 0);
+        }, 1000); // an activity that is being opened is known by then
+    }
+
+    private static void startPushServiceNow() {
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
-        boolean enabled;
+        final boolean enabled;
         if (preferences.contains("pushService")) {
             enabled = preferences.getBoolean("pushService", true);
         } else {
             enabled = true; // MilliyGram: FCM bo'lmasa ham bildirishnomalar kelishi uchun keep-alive standart yoqilgan
         }
-        if (enabled) {
+        if (enabled && NotificationsService.running) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> { // the call to the system can take long too
             try {
-                applicationContext.startService(new Intent(applicationContext, NotificationsService.class));
+                final Intent intent = new Intent(applicationContext, NotificationsService.class);
+                if (enabled) {
+                    applicationContext.startService(intent);
+                } else {
+                    applicationContext.stopService(intent);
+                }
             } catch (Throwable ignore) {
 
             }
-        } else {
-            applicationContext.stopService(new Intent(applicationContext, NotificationsService.class));
-        }
+        });
     }
 
     @Override
