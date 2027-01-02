@@ -10599,6 +10599,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                 @Override public boolean canSaveTranscription() { // [VOICE-FIELD-SAVE] not for secret chats / listen-once voices
                     return !voiceOnce && !DialogObject.isEncryptedDialog(dialog_id);
                 }
+                @Override public void onSaveTextChanged(boolean on) {
+                    if (parentFragment == null) return;
+                    BulletinFactory.of(parentFragment).createSimpleBulletin(on ? R.raw.voice_to_text : R.raw.voice_mini, org.telegram.messenger.MgLang.t(on
+                        ? "Ovozli xabar matni bilan yuboriladi"
+                        : "Faqat ovozning o'zi yuboriladi")).show(true);
+                }
                 @Override public void setFieldMicLine(float cy, float k) { setVoiceFieldMicLine(cy, k); }
                 @Override public void setFieldMicFade(float a) { // [VF-MIC-LEAVE]
                     if (Math.abs(vfMicFade - a) < .002f) return;

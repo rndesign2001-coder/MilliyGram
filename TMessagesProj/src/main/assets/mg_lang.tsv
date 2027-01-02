@@ -2142,3 +2142,6 @@ Bot hisobida faqat yuborsa bo'ladigan sovg'alar ko'rinadi, bozor boshqa akkauntd
 Bozor botlar uchun yopiq	Рынок закрыт для ботов	The market is closed to bots
 Telegram bozordagi sovg'alarni botlarga ko'rsatmaydi va sotmaydi. Bot o'z yulduzlaridan oddiy sovg'alarni yubora oladi.	Telegram не показывает и не продаёт ботам подарки с рынка. За свои звёзды бот может отправлять обычные подарки.	Telegram doesn't show or sell market gifts to bots. With its Stars, a bot can send the regular gifts.
 Boshqa akkauntda ochish	Открыть в другом аккаунте	Open in another account
+Ovozli xabar matnsiz ketadi, matn faqat belgi qo'yilganda qo'shiladi	Голосовые уходят без текста, текст добавляется, только если поставить галочку	Voice messages go without text; it is added only when you tick the checkbox
+Ovozli xabar matni bilan yuboriladi	Голосовое отправится вместе с текстом	The voice message will be sent with its text
+Faqat ovozning o'zi yuboriladi	Отправится только голос	Only the voice will be sent

@@ -273,6 +273,7 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Ovozli xabar matnsiz ketadi, matn faqat belgi qo'yilganda qo'shiladi",
             "Bot tokeni bilan kirganda xabarlar keladi va chatlar ro'yxatda ko'rinadi",
             "Bot hisobida faqat yuborsa bo'ladigan sovg'alar ko'rinadi, bozor boshqa akkauntda ochiladi",
             "Bot hisobidagi yulduzlardan boshqalarga sovg'a yuborish mumkin",

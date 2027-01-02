@@ -100,6 +100,8 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         default boolean enhanceAllowed() { return true; }
         /** [VOICE-FIELD-SAVE] the voice can carry its text as a transcription (not secret chats / listen-once voices) */
         default boolean canSaveTranscription() { return true; }
+        /** MilliyGram: says what the checkbox changed */
+        default void onSaveTextChanged(boolean on) {}
         /** [VOICE-LIVE-LANG] the language menu growing out of the overlay's language pill: {@code names}, a ✓ on
          *  {@code checked}; {@code onPick} gets the index */
         void showLanguageMenu(VoiceLiveOverlay overlay, java.util.List<CharSequence> names, int checked, java.util.List<LangVariants> variants, org.telegram.messenger.Utilities.Callback<Integer> onPick);
@@ -152,12 +154,15 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         return field && (state == LIVE || state == PAUSED);
     }
 
+    /** MilliyGram: the checkbox belongs to one voice and starts off: the text goes only when it was ticked for this voice */
+    private boolean saveText;
+
     public boolean isReview() {
         return state == REVIEW;
     }
 
     // ---------------------------------------------------------------- [VOICE-FIELD-SAVE] the text saved with the voice
-    // the paused field's round checkbox (on by default): the voice goes with the recognised (and edited) text as its
+    // the paused field's round checkbox (off by default): the voice goes with the recognised (and edited) text as its
     // transcription, each word that can still be matched to the recording with its time
 
     public static final class Transcription {
@@ -175,7 +180,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
     /** the paused voice's text to send as its transcription, or null (unchecked / nothing heard / too long);
      *  {@code leftMs} = where the sent audio starts on the recording (the trim), {@code rightMs} = where it ends, or -1 */
     public Transcription fieldTranscription(long leftMs, long rightMs) {
-        if (!field || state != PAUSED || !VoiceLive.isSaveText()) return null;
+        if (!field || state != PAUSED || !saveText) return null;
         final String full = editView != null && editView.getText() != null ? editView.getText().toString() : text;
         return makeTranscription(full, leftMs, rightMs);
     }
@@ -193,8 +198,8 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         return new Transcription(t, stamps);
     }
 
-    // [VOICE-FIELD-SAVE] user 12-15: sent straight from the locked recording (never paused, so the checkbox — on by
-    // default — was never shown): the voice still goes with its text. The recogniser is let finish on its own (its last
+    // [VOICE-FIELD-SAVE] user 12-15: sent straight from the locked recording (ticked while paused, then resumed):
+    // the voice goes with its text. The recogniser is let finish on its own (its last
     // words) while the recorder finishes the file, at most SEND_FINAL_WAIT_MS; the field itself is disposed meanwhile.
     private static final long SEND_FINAL_WAIT_MS = 1200;
     private DictationRecognizer sendFinishing;
@@ -207,7 +212,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
     public boolean liveTranscriptionForSend(org.telegram.messenger.Utilities.Callback<Transcription> done) {
         if (!field || state != LIVE) return false;
         if (sendDone != null) deliverSendTranscription(true); // a previous send still waiting: it goes as it is
-        if (!VoiceLive.isSaveText()) {
+        if (!saveText) {
             done.run(null);
             return true;
         }
@@ -427,6 +432,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         recognizerDone = false;
         if (sendDone != null) deliverSendTranscription(true); // [VOICE-FIELD-SAVE] the sent voice's words, before they're cleared
         field = VoiceLive.isFieldMode();
+        saveText = false; // a new voice
         words.clear();
         sess.clear();
         segBaseMs = 0;
@@ -749,10 +755,11 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
                     host.showFieldStylesMenu(fieldOverlay, style -> fieldStyle(style));
                 }
                 @Override public void onSendText() { fieldSend(); }
-                @Override public boolean isSaveText() { return VoiceLive.isSaveText(); }
+                @Override public boolean isSaveText() { return saveText; }
                 @Override public boolean canSaveText() { return host.canSaveTranscription(); }
                 @Override public void onSaveTextToggle() {
-                    VoiceLive.setSaveText(!VoiceLive.isSaveText());
+                    saveText = !saveText;
+                    host.onSaveTextChanged(saveText);
                     if (fieldOverlay != null) fieldOverlay.invalidate();
                 }
                 @Override public void onSendLongPress() { fieldSendPreview(); }
@@ -1253,6 +1260,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         String frozen, styleSrc;
         int frozenBase;
         boolean styleSrcFrozen;
+        boolean saveText;
         String language; // the pill's language (detected or picked)
     }
 
@@ -1280,6 +1288,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         sn.styleSrc = styleSrc;
         sn.styleSrcFrozen = styleSrcFrozen;
         sn.language = fieldLanguage;
+        sn.saveText = saveText;
         SAVED.put(snapKey(), sn);
         FileLog.d("VoiceLive: field: kept for the chat (" + sn.words.size() + " words" + (frozen != null ? ", styled / edited" : "") + ")");
     }
@@ -1295,6 +1304,7 @@ public class VoiceLiveController implements DictationRecognizer.Listener, VoiceL
         styleSrc = sn.styleSrc;
         styleSrcFrozen = sn.styleSrcFrozen;
         fieldLanguage = sn.language;
+        saveText = sn.saveText;
         state = PAUSED;
         trimL = 0;
         trimR = 1;

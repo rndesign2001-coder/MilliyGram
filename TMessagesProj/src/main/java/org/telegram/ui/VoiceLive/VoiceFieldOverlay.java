@@ -165,7 +165,7 @@ public class VoiceFieldOverlay extends View {
     private final android.graphics.Path checkPath = new android.graphics.Path(), checkDrawn = new android.graphics.Path();
     private final android.graphics.PathMeasure checkMeasure = new android.graphics.PathMeasure();
     private static final float SEND_R = AndroidUtilities.dp(19), SEND_IN = AndroidUtilities.dp(3);
-    private static final float SAVE_OFF_TEXT_A = .35f; // the text while the checkbox is off
+    private static final float SAVE_OFF_TEXT_A = .55f; // the text while the checkbox is off
     private static final float CHECK_OFF_RING_A = .5f; // the unchecked ring's grey, subtle
     private float oldLayoutAlpha;
     private long crossStart;
