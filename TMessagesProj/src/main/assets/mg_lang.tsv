@@ -2134,3 +2134,7 @@ Kirish kodi kelgan chat qo'ng'iroq va ekran yozuvi vaqtida yashiriladi	Чат с
 Tahrir tarixini ochganda ilova yopilib qolishi tuzatildi	Исправлено закрытие приложения при открытии истории правок	The app no longer closes when you open the edit history
 Sovg'alar bozorida hamyondagi Gram ham ko'rinadi	В магазине подарков теперь виден и баланс Gram в кошельке	The gift market now shows the Grams in your wallet too
 Qo'ng'iroq vaqtida video ochilmasa, ilova yopilib qolmaydi	Если видео во время звонка не открылось, приложение больше не закрывается	The app no longer closes if a call's video can't be shown
+Bot tokeni bilan kirganda xabarlar keladi va chatlar ro'yxatda ko'rinadi	При входе по токену бота сообщения приходят, а чаты видны в списке	When signed in with a bot token, messages arrive and chats show in the list
+Bot hisobidagi yulduzlardan boshqalarga sovg'a yuborish mumkin	Со звёзд бота можно отправлять подарки другим	A bot's Stars can be used to send gifts to others
+Sovg'alar bozori sozlamalarda doim ko'rinadi	Магазин подарков всегда виден в настройках	The gift market always shows in the settings
+Kontaktlar ko'p bo'lsa, chatlar ro'yxati qotmaydi	Список чатов не зависает при большом числе контактов	The chat list no longer freezes with many contacts

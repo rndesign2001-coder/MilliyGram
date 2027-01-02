@@ -273,6 +273,10 @@ public final class MgUpdater {
 
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
+            "Bot tokeni bilan kirganda xabarlar keladi va chatlar ro'yxatda ko'rinadi",
+            "Bot hisobidagi yulduzlardan boshqalarga sovg'a yuborish mumkin",
+            "Sovg'alar bozori sozlamalarda doim ko'rinadi",
+            "Kontaktlar ko'p bo'lsa, chatlar ro'yxati qotmaydi",
             "Telegram 13.5 yangilanishi qo'shildi",
             "Xabarlar uchun yangi uslub: pufaksiz oddiy ko'rinish (Chat sozlamalarida)",
             "Kirish kodi kelgan chat qo'ng'iroq va ekran yozuvi vaqtida yashiriladi",
@@ -281,9 +285,6 @@ public final class MgUpdater {
             "Qo'ng'iroq vaqtida video ochilmasa, ilova yopilib qolmaydi",
             "Qo'ng'iroq tugaganda ilova yopilib qolishi tuzatildi",
             "Sekin telefonlarda ilova ochilishi yengillashtirildi",
-            "Boshqa ilovadan katta fayl ulashilganda ekran qotmaydi",
-            "Ilova tezroq ochiladi: sozlamalar va profil rasmi endi asosiy oqimni to'xtatmaydi",
-            "Bildirishnoma kelganda sekin telefonlarda \"Ilova javob bermayapti\" xatosi kamaytirildi",
     };
 
     /** Ilova yangilangandan keyingi birinchi ochilishda yangiliklarni bir marta ko'rsatadi */

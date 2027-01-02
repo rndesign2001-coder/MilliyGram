@@ -379,6 +379,9 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
         contactsMap.putAll(ContactsController.getInstance(currentAccount).usersSectionsDict);
         contactsLetters.addAll(ContactsController.getInstance(currentAccount).sortedUsersSectionsArray);
         hints.addAll(MediaDataController.getInstance(currentAccount).hints);
+        if (UserConfig.getInstance(currentAccount).isBot()) {
+            addBotUsers();
+        }
         if (!stars && multiSelect == null && transfer == null) {
             BoostRepository.loadGiftOptions(currentAccount, null, options -> {
                 paymentOptions.clear();
@@ -705,8 +708,60 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
         searchRequestId = -1;
     }
 
+    /** MilliyGram: a bot has no contacts, its recipients are the people who wrote to it. */
+    private void addBotUsers() {
+        for (final TLGen_Dialog dialog : MessagesController.getInstance(currentAccount).getAllDialogs()) {
+            if (DialogObject.isUserDialog(dialog.id)) {
+                final TLGen_TopPeer peer = new TLGen_TopPeer();
+                peer.peer = new TLGen_Peer_peerUser();
+                peer.peer.user_id = dialog.id;
+                hints.add(peer);
+            }
+        }
+    }
+
+    /** Bots may not search all of Telegram: their own chats, and an exact username. */
+    private void searchForBot(String query) {
+        final MessagesController messagesController = MessagesController.getInstance(currentAccount);
+        final String q = query.trim().toLowerCase();
+        final String username = q.startsWith("@") ? q.substring(1) : q;
+        searchResult.clear();
+        searchChats.clear();
+        for (final TLGen_TopPeer hint : hints) {
+            final TLGen_User user = messagesController.getUser(hint.peer.user_id);
+            if (user == null || UserObject.isDeleted(user)) {
+                continue;
+            }
+            final String publicName = UserObject.getPublicUsername(user);
+            if (UserObject.getUserName(user).toLowerCase().contains(q) || publicName != null && publicName.toLowerCase().contains(username)) {
+                searchResult.add(user);
+            }
+        }
+        searchRequestId = -1;
+        if (searchResult.isEmpty() && username.matches("[a-z][a-z0-9_]{3,31}")) {
+            searchRequestId = 0;
+            messagesController.getUserNameResolver().resolve(username, id -> {
+                if (!TextUtils.equals(this.query, query)) {
+                    return;
+                }
+                searchRequestId = -1;
+                final TLGen_User user = id == null || id <= 0 || id == Long.MAX_VALUE ? null : messagesController.getUser(id);
+                if (user != null) {
+                    searchResult.clear();
+                    searchResult.add(user);
+                }
+                adapter.update(true);
+            });
+        }
+        adapter.update(true);
+    }
+
     private void search(String query) {
         if (TextUtils.isEmpty(query)) {
+            return;
+        }
+        if (UserConfig.getInstance(currentAccount).isBot()) {
+            searchForBot(query);
             return;
         }
         final TLMethod_contacts_search req = new TLMethod_contacts_search();

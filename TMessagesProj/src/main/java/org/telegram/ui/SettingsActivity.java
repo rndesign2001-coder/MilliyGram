@@ -835,7 +835,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
-        if (getMessagesController().starsPurchaseAvailable()) {
+        if (getMessagesController().starsPurchaseAvailable() || getUserConfig().isBot()) {
             StarsController c = StarsController.getInstance(currentAccount);
             long balance = c.getBalance().amount;
             items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
@@ -850,7 +850,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_dollar_circle, getString(R.string.TelegramBusiness)));
         }
         { // MilliyGram: "Hadya yuborish" doim ko'rinadi (Yulduzlar bilan ishlaydi)
-            if (!getMessagesController().premiumPurchaseBlocked() && getMessagesController().config.stargiftsMergedResaleEnabled.get()) {
+            if (getMessagesController().giftMarketAvailable()) { // in the Google Play build too
                 items.add(SettingCell.Factory.of(29, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_business, TextCell.applyNewSpan(getString(R.string.WalletOnchainGiftTitle))));
             }
             items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314, R.drawable.settings_gift, getString(R.string.SendAGift)));

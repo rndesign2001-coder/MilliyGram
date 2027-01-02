@@ -53,6 +53,7 @@ import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.tlutils.AmountUtils;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.NativeByteBuffer;
 import org.telegram.tgnet.TLMethod;
 import org.telegram.tgnet.TLObject;
@@ -204,7 +205,7 @@ public class StarsController {
             TLMethod_payments_getStarsStatus req = new TLMethod_payments_getStarsStatus();
             req.ton = ton;
             req.peer = new TLGen_InputPeer_inputPeerSelf();
-            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            final RequestDelegate onStatus = (res, err) -> AndroidUtilities.runOnUIThread(() -> {
                 boolean updatedTransactions = false;
                 boolean updatedSubscriptions = false;
                 boolean updatedBalance = !balanceLoaded;
@@ -260,7 +261,20 @@ public class StarsController {
                 if (loaded != null) {
                     loaded.run();
                 }
-            }));
+            });
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
+                if (err != null && UserConfig.getInstance(currentAccount).isBot()) {
+                    // MilliyGram: the balance of a bot also comes with its transactions
+                    final TLMethod_payments_getStarsTransactions req2 = new TLMethod_payments_getStarsTransactions();
+                    req2.ton = ton;
+                    req2.peer = new TLGen_InputPeer_inputPeerSelf();
+                    req2.offset = "";
+                    req2.limit = 50;
+                    ConnectionsManager.getInstance(currentAccount).sendRequest(req2, onStatus);
+                    return;
+                }
+                onStatus.run(res, err);
+            });
         }
         if (withMinus && minus > 0) {
             AmountUtils.Amount b = AmountUtils.Amount.ofSafe(balance);

@@ -227,6 +227,17 @@ public class ConnectionsManager extends BaseController {
             userPremium = getUserConfig().getCurrentUser().premium;
         }
         init(SharedConfig.buildVersion(), TLRPC.LAYER, BuildVars.APP_ID, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, FileLog.getNetworkLogPath(), pushString, fingerprint, timezoneOffset, getUserConfig().getClientUserId(), userPremium, enablePushConnection);
+        if (keepsBotOnline()) {
+            native_resumeNetwork(currentAccount, false);
+        }
+    }
+
+    /**
+     * MilliyGram: Telegram sends no push notifications to an account opened with a bot token, so its connection must
+     * stay open in the background too, as long as the keep-alive service is allowed.
+     */
+    private boolean keepsBotOnline() {
+        return getUserConfig().isBot() && MessagesController.getGlobalNotificationsSettings().getBoolean("pushService", true);
     }
 
     private String getRegId() {
@@ -778,7 +789,9 @@ public class ConnectionsManager extends BaseController {
             if (lastPauseTime == 0) {
                 lastPauseTime = System.currentTimeMillis();
             }
-            native_pauseNetwork(currentAccount);
+            if (!keepsBotOnline()) {
+                native_pauseNetwork(currentAccount);
+            }
         } else {
             if (appPaused) {
                 return;

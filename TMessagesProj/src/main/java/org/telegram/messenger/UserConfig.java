@@ -615,6 +615,12 @@ public class UserConfig extends BaseController {
         }
     }
 
+    /** MilliyGram: the account was opened with a bot token. Telegram refuses many requests from it. */
+    public boolean isBot() {
+        final TLGen_User user = currentUser;
+        return user != null && user.bot;
+    }
+
     public boolean isPremium() {
         TLGen_User user = currentUser;
         if (user == null) {

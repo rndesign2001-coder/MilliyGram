@@ -575,7 +575,11 @@ public class MessagesController extends BaseController implements NotificationCe
     public int transcribeButtonPressed;
 
     public boolean starsPurchaseAvailable() {
-        return !config.starsLocked.get();
+        return !config.starsLocked.get() && !getUserConfig().isBot(); // a bot only spends what it was paid
+    }
+    /** MilliyGram: the market in the settings, in the Google Play build too. Bots can't search the market. */
+    public boolean giftMarketAvailable() {
+        return !config.premiumLocked.get() && config.stargiftsMergedResaleEnabled.get() && !getUserConfig().isBot();
     }
     public boolean premiumFeaturesBlocked() {
         return config.premiumLocked.get() && !getUserConfig().isPremium();
@@ -9788,6 +9792,23 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             final TLGen_Chat chat = dialogId < 0 ? getChat(-dialogId): null;
 
+            if (getUserConfig().isBot()) {
+                final TLGen_messages_Messages_messages result = new TLGen_messages_Messages_messages();
+                final Runnable done = () -> processLoadedMessages(result, result.messages.size(), dialogId, mergeDialogId, count, max_id, offset_date, false, classGuid, first_unread, last_message_id, unread_count, last_date, load_type, true, mode, threadMessageId, loadIndex, queryFromServer, mentionsCount, processMessages, isTopic, null);
+                final TLGen_Dialog dialog = dialogs_dict.get(dialogId);
+                final boolean forward = load_type == LOAD_FORWARD;
+                int from = dialog != null ? Math.max(0, dialog.top_message) : 0;
+                if (max_id > 0) {
+                    from = forward ? max_id + BOT_HISTORY_BATCH : load_type == LOAD_BACKWARD ? max_id - 1 : max_id + count / 2;
+                }
+                if (mode != ChatActivity.MODE_DEFAULT || threadMessageId != 0 || from <= 0) {
+                    Utilities.stageQueue.postRunnable(done);
+                } else {
+                    loadBotHistory(dialogId, chat, from, forward ? BOT_HISTORY_BATCH : count, forward ? 1 : 5, result, done);
+                }
+                return;
+            }
+
             if (mode == ChatActivity.MODE_WELCOME_MESSAGES) {
                 TLMethod_ephemeral_getWelcomeMessages req = new TLMethod_ephemeral_getWelcomeMessages();
                 req.peer = getInputPeer(dialogId);
@@ -10054,6 +10075,58 @@ public class MessagesController extends BaseController implements NotificationCe
                 getConnectionsManager().bindRequestToGuid(reqId, classGuid);
             }
         }
+    }
+
+    private static final int BOT_HISTORY_BATCH = 100;
+
+    /**
+     * MilliyGram: bots may not ask for a chat's history, but may ask for messages by their ids. Goes down from the id,
+     * batch by batch, until there are enough messages of this chat (private chats and small groups share the ids).
+     */
+    private void loadBotHistory(long dialogId, TLGen_Chat chat, int from, int count, int batches, TLGen_messages_Messages_messages result, Runnable done) {
+        final ArrayList<Integer> ids = new ArrayList<>();
+        for (int id = from; id > 0 && ids.size() < BOT_HISTORY_BATCH; id--) {
+            ids.add(id);
+        }
+        if (ids.isEmpty()) {
+            Utilities.stageQueue.postRunnable(done);
+            return;
+        }
+        final TLMethod<?> request;
+        if (ChatObject.isChannel(chat)) {
+            final TLMethod_channels_getMessages req = new TLMethod_channels_getMessages();
+            req.channel = getInputChannel(chat);
+            req.id = getInputMessages(ids);
+            request = req;
+        } else {
+            final TLMethod_messages_getMessages req = new TLMethod_messages_getMessages();
+            req.id = getInputMessages(ids);
+            request = req;
+        }
+        getConnectionsManager().sendRequest(request, (response, error) -> {
+            if (response instanceof TLGen_messages_Messages) {
+                final TLGen_messages_Messages res = (TLGen_messages_Messages) response;
+                final ArrayList<TLRPC.Message> found = new ArrayList<>();
+                for (int a = 0; a < res.messages.size(); a++) {
+                    final TLRPC.Message message = res.messages.get(a);
+                    if (!(message instanceof TLRPC.TL_messageEmpty) && message.peer_id != null && MessageObject.getDialogId(message) == dialogId) {
+                        found.add(message);
+                    }
+                }
+                removeDeletedMessagesFromArray(dialogId, found);
+                Collections.sort(found, (a, b) -> Integer.compare(b.id, a.id));
+                for (int a = 0; a < found.size() && result.messages.size() < count; a++) {
+                    result.messages.add(found.get(a));
+                }
+                result.users.addAll(res.users);
+                result.chats.addAll(res.chats);
+                if (result.messages.size() < count && batches > 1 && from > BOT_HISTORY_BATCH) {
+                    loadBotHistory(dialogId, chat, from - BOT_HISTORY_BATCH, count, batches - 1, result, done);
+                    return;
+                }
+            }
+            Utilities.stageQueue.postRunnable(done);
+        });
     }
 
     public void reloadWebPages(final long dialogId, HashMap<String, ArrayList<MessageObject>> webpagesToReload, int mode) {
@@ -10804,6 +10877,21 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (fromCache) {
             getMessagesStorage().getDialogs(folderId, offset == 0 ? 0 : nextDialogsCacheOffset.get(folderId, 0), count, folderId == 0 && offset == 0);
+        } else if (getUserConfig().isBot()) {
+            // MilliyGram: bots may not ask for the list of chats. Without an answer the list stayed "loading" and
+            // sortDialogs hid every chat a new message had opened; the chats kept on the phone are all there is.
+            AndroidUtilities.runOnUIThread(() -> {
+                dialogsLoadedTillDate = Integer.MIN_VALUE;
+                dialogsLoaded = true;
+                loadingDialogs.put(folderId, false);
+                dialogsEndReached.put(folderId, true);
+                serverDialogsEndReached.put(folderId, true);
+                sortDialogs(null);
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                if (onEmptyCallback != null && getDialogs(folderId).isEmpty()) {
+                    onEmptyCallback.run();
+                }
+            });
         } else {
             TLMethod_messages_getDialogs req = new TLMethod_messages_getDialogs();
             req.limit = count;
@@ -11068,6 +11156,12 @@ public class MessagesController extends BaseController implements NotificationCe
 
     protected void loadUnknownDialog(final TLGen_InputPeer peer, long taskId) {
         if (peer == null) {
+            return;
+        }
+        if (getUserConfig().isBot()) { // not allowed for bots; the chat is already stored with its message
+            if (taskId != 0) {
+                getMessagesStorage().removePendingTask(taskId);
+            }
             return;
         }
         long dialogId = DialogObject.getPeerDialogId(peer);
@@ -11424,7 +11518,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void migrateDialogs(int offset, int offsetDate, long offsetUser, long offsetChat, long offsetChannel, long accessPeer) {
-        if (migratingDialogs || offset == -1) {
+        if (migratingDialogs || offset == -1 || getUserConfig().isBot()) {
             return;
         }
         migratingDialogs = true;
@@ -12941,6 +13035,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (getUserConfig().isBot()) {
+            return; // bots have no read marks on the server, only on the phone
+        }
         if (org.telegram.ui.MgGhostMode.hideRead(currentAccount)) {
             // MilliyGram: sharpa rejimi — o'qilganlik belgisi yuborilmaydi, lekin kommentlarda o'qish joyini
             // telefonda eslab qolamiz: aks holda har kirganda eski javobga qayta olib boradi
@@ -14604,7 +14701,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void registerForPush(@PushListenerController.PushType int pushType, String regid) {
-        if (TextUtils.isEmpty(regid) || registeringForPush || getUserConfig().getClientUserId() == 0) {
+        if (TextUtils.isEmpty(regid) || registeringForPush || getUserConfig().getClientUserId() == 0 || getUserConfig().isBot()) {
             return;
         }
         if (getUserConfig().registeredForPush && regid.equals(SharedConfig.pushString)) {
@@ -15312,7 +15409,7 @@ public class MessagesController extends BaseController implements NotificationCe
         req.pts = pts;
         req.date = date;
         req.qts = qts;
-        if (getDifferenceFirstSync) {
+        if (getDifferenceFirstSync && !getUserConfig().isBot()) {
             req.flags |= 1;
             if (ApplicationLoader.isConnectedOrConnectingToWiFi()) {
                 req.pts_total_limit = 5000;
@@ -15332,7 +15429,13 @@ public class MessagesController extends BaseController implements NotificationCe
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (error == null) {
                 TLGen_updates_Difference res = (TLGen_updates_Difference) response;
-                if (res instanceof TLGen_updates_Difference_differenceTooLong) {
+                if (res instanceof TLGen_updates_Difference_differenceTooLong && getUserConfig().isBot()) {
+                    // the list of chats can't be asked again: go on from the point the server gave
+                    getMessagesStorage().setLastPtsValue(res.pts);
+                    getMessagesStorage().saveDiffParams(getMessagesStorage().getLastSeqValue(), res.pts, getMessagesStorage().getLastDateValue(), getMessagesStorage().getLastQtsValue());
+                    gettingDifference = false;
+                    getDifference();
+                } else if (res instanceof TLGen_updates_Difference_differenceTooLong) {
                     AndroidUtilities.runOnUIThread(() -> {
                         loadedFullUsers.clear();
                         loadedFullChats.clear();
@@ -16672,7 +16775,11 @@ public class MessagesController extends BaseController implements NotificationCe
                         int channelPts = channelsPts.get(channelId);
                         if (channelPts == 0) {
                             channelPts = getMessagesStorage().getChannelPtsSync(channelId);
-                            if (channelPts == 0) {
+                            if (channelPts == 0 && getUserConfig().isBot()) {
+                                // bots may not ask for the chat: this update is where it starts, or its message is lost
+                                channelPts = getUpdatePts(update) - getUpdatePtsCount(update);
+                                channelsPts.put(channelId, channelPts);
+                            } else if (channelPts == 0) {
                                 for (int c = 0; c < updates.chats.size(); c++) {
                                     TLGen_Chat chat = updates.chats.get(c);
                                     if (chat.id == channelId) {
@@ -17010,7 +17117,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
                     int count = 3 + message.entities.size();
                     for (int a = 0; a < count; a++) {
-                        boolean allowMin = false;
+                        boolean allowMin = getUserConfig().isBot();
                         if (a != 0) {
                             if (a == 1) {
                                 userId = message.from_id instanceof TLGen_Peer_peerUser ? message.from_id.user_id : 0;
