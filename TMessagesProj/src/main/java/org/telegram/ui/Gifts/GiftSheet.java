@@ -1276,6 +1276,14 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             int giftsCount = 0;
             for (int i = 0; i < finalGifts.size(); ++i) {
                 final TL_stars.StarGift gift = finalGifts.get(i);
+                if (selectedTab == TAB_ALL && UserConfig.getInstance(currentAccount).isBot()) {
+                    // MilliyGram: only what a bot can send. The market, auctions and Premium gifts are for people
+                    if (!gift.sold_out && !gift.auction && !gift.require_premium && gift.locked_until_date == 0) {
+                        items.add(GiftCell.Factory.asStarGift(selectedTab, gift, false, gift.limited && userSettings != null && userSettings.disallow_limited_stargifts, false, false, false));
+                        giftsCount++;
+                    }
+                    continue;
+                }
                 if (
                     selectedTab == TAB_ALL ||
                     selectedTab == TAB_MY_GIFTS ||

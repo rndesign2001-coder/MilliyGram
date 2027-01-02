@@ -55,6 +55,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.tlutils.AmountUtils;
 import org.telegram.tgnet.ConnectionsManager;
@@ -166,6 +167,50 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
         final ResaleGiftsFragment market = new ResaleGiftsFragment(account, UserConfig.getInstance(account).getClientUserId());
         market.standalone = true;
         return market;
+    }
+
+    /** MilliyGram: the market of another account, on one collection (0 for all of them). */
+    private static ResaleGiftsFragment createMarket(int account, long giftId) {
+        final ResaleGiftsFragment market = createMarket(account);
+        if (giftId != 0) {
+            final ArrayList<Long> ids = new ArrayList<>();
+            ids.add(giftId);
+            market.list.setCollections(ids);
+        }
+        return market;
+    }
+
+    /** An account of a person on this phone, to see the market from; -1 without one. Hidden accounts stay hidden. */
+    private static int findUserAccount() {
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            final UserConfig config = UserConfig.getInstance(a);
+            if (config.isClientActivated() && !config.isBot() && !org.telegram.messenger.MgConfig.isAccountHidden(a)) {
+                return a;
+            }
+        }
+        return -1;
+    }
+
+    /** MilliyGram: Telegram shows the market to people only, so a bot's owner goes on from their own account. */
+    private void openFromUserAccount() {
+        final int account = findUserAccount();
+        if (account < 0) return;
+        final long giftId = gift_id;
+        if (closeParentSheet != null) {
+            closeParentSheet.run(true);
+        }
+        finishFragment();
+        AndroidUtilities.runOnUIThread(() -> {
+            final LaunchActivity activity = LaunchActivity.instance;
+            if (activity == null || !UserConfig.getInstance(account).isClientActivated()) return;
+            activity.switchToAccount(account, true);
+            AndroidUtilities.runOnUIThread(() -> {
+                final BaseFragment last = LaunchActivity.getSafeLastFragment();
+                if (last != null && UserConfig.selectedAccount == account) {
+                    last.presentFragment(createMarket(account, giftId));
+                }
+            }, 300);
+        }, 300);
     }
 
     /** Opened on its own, not from "Send a Gift": a lot's sheet offers "Send as a Gift" besides Buy. */
@@ -326,6 +371,10 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
         fragmentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
         emptyView = new LargeEmptyView(context, v -> {
+            if (UserConfig.getInstance(currentAccount).isBot()) {
+                openFromUserAccount();
+                return;
+            }
             final boolean nothingToReset = !hasFilters() && TextUtils.isEmpty(list.getQuery());
             if (nothingToReset) {
                 // the sources picked when the catalog opens are what is empty: all the shown ones instead, or a source
@@ -1159,7 +1208,12 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
             items.add(UItem.asCustom(-16, unlistedFooterView));
         }
         if (emptyView != null) {
-            emptyView.setUnlisted(list.getUnlistedCount() > 0 ? unlistedText(true) : null);
+            if (UserConfig.getInstance(currentAccount).isBot()) {
+                final int account = findUserAccount();
+                emptyView.setClosedForBots(account < 0 ? null : UserObject.getFirstName(UserConfig.getInstance(account).getCurrentUser()));
+            } else {
+                emptyView.setUnlisted(list.getUnlistedCount() > 0 ? unlistedText(true) : null);
+            }
         }
         updateEmptyView(items.isEmpty() && !list.loading);
     }
@@ -2301,6 +2355,17 @@ public class ResaleGiftsFragment extends BaseFragment implements NotificationCen
             ScaleStateListAnimator.apply(buttonView);
             layout.addView(buttonView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 27, Gravity.CENTER, 32, 0, 32, 12));
             buttonView.setOnClickListener(onClearFiltersButton);
+        }
+
+        /** MilliyGram: the account is a bot; the button goes to the market from the named account, null without one. */
+        public void setClosedForBots(String accountName) {
+            titleView.setText(org.telegram.messenger.MgLang.t("Bozor botlar uchun yopiq"));
+            subtitleView.setText(org.telegram.messenger.MgLang.t("Telegram bozordagi sovg'alarni botlarga ko'rsatmaydi va sotmaydi. Bot o'z yulduzlaridan oddiy sovg'alarni yubora oladi."));
+            subtitleView.setMaxWidth(dp(280));
+            buttonView.setVisibility(accountName == null ? View.GONE : View.VISIBLE);
+            if (accountName != null) {
+                buttonView.setText(org.telegram.messenger.MgLang.t("Boshqa akkauntda ochish") + ": " + accountName);
+            }
         }
 
         /** The gifts under the filters that exist out of the market, in place of the hint to clear the filters; null for that hint. */

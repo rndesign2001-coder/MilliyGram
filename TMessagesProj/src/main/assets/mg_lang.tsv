@@ -2138,3 +2138,7 @@ Bot tokeni bilan kirganda xabarlar keladi va chatlar ro'yxatda ko'rinadi	При 
 Bot hisobidagi yulduzlardan boshqalarga sovg'a yuborish mumkin	Со звёзд бота можно отправлять подарки другим	A bot's Stars can be used to send gifts to others
 Sovg'alar bozori sozlamalarda doim ko'rinadi	Магазин подарков всегда виден в настройках	The gift market always shows in the settings
 Kontaktlar ko'p bo'lsa, chatlar ro'yxati qotmaydi	Список чатов не зависает при большом числе контактов	The chat list no longer freezes with many contacts
+Bot hisobida faqat yuborsa bo'ladigan sovg'alar ko'rinadi, bozor boshqa akkauntda ochiladi	У бота видны только подарки, которые он может отправить, а рынок открывается в другом аккаунте	A bot sees only the gifts it can send, and the market opens in another account
+Bozor botlar uchun yopiq	Рынок закрыт для ботов	The market is closed to bots
+Telegram bozordagi sovg'alarni botlarga ko'rsatmaydi va sotmaydi. Bot o'z yulduzlaridan oddiy sovg'alarni yubora oladi.	Telegram не показывает и не продаёт ботам подарки с рынка. За свои звёзды бот может отправлять обычные подарки.	Telegram doesn't show or sell market gifts to bots. With its Stars, a bot can send the regular gifts.
+Boshqa akkauntda ochish	Открыть в другом аккаунте	Open in another account

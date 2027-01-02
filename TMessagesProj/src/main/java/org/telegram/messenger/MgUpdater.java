@@ -274,6 +274,7 @@ public final class MgUpdater {
     /** Joriy versiyadagi yangiliklar ("Yangi versiyada nimalar bor" oynasi uchun) */
     private static final String[] WHATS_NEW = {
             "Bot tokeni bilan kirganda xabarlar keladi va chatlar ro'yxatda ko'rinadi",
+            "Bot hisobida faqat yuborsa bo'ladigan sovg'alar ko'rinadi, bozor boshqa akkauntda ochiladi",
             "Bot hisobidagi yulduzlardan boshqalarga sovg'a yuborish mumkin",
             "Sovg'alar bozori sozlamalarda doim ko'rinadi",
             "Kontaktlar ko'p bo'lsa, chatlar ro'yxati qotmaydi",
