@@ -357,7 +357,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
         long chatId = args.getLong("chat_id");
         if (chatId != 0L) {
             TLGen_Dialog dialog = messagesController.getDialog(-chatId);
-            if (dialog != null && dialog.view_forum_as_messages) {
+            if (dialog != null && dialog.view_forum_as_messages || messagesController.isBotAccount()) { // bots can't ask for the topics
                 return new ChatActivity(args);
             }
             TLGen_ChatFull chatFull = messagesController.getChatFull(chatId);

@@ -574,6 +574,10 @@ public class MessagesController extends BaseController implements NotificationCe
     public volatile boolean ignoreSetOnline;
     public int transcribeButtonPressed;
 
+    public boolean isBotAccount() {
+        return getUserConfig().isBot();
+    }
+
     public boolean starsPurchaseAvailable() {
         return !config.starsLocked.get() && !getUserConfig().isBot(); // a bot only spends what it was paid
     }
@@ -8760,7 +8764,9 @@ public class MessagesController extends BaseController implements NotificationCe
         }
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && !org.telegram.ui.MgGhostMode.hideOnline(currentAccount) && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            if (getUserConfig().isBot()) {
+                // bots have no online status
+            } else if (!ignoreSetOnline && !org.telegram.ui.MgGhostMode.hideOnline(currentAccount) && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;

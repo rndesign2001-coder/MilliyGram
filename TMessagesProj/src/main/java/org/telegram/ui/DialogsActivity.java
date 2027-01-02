@@ -8702,7 +8702,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     final TLGen_Chat chat = getMessagesController().getChat(-dialogId);
                     final TLGen_Dialog dialog = getMessagesController().getDialog(dialogId);
                     final boolean isChannel = ChatObject.isChannelAndNotMegaGroup(chat);
-                    boolean needOpenChatActivity = dialog != null && dialog.view_forum_as_messages;
+                    boolean needOpenChatActivity = dialog != null && dialog.view_forum_as_messages || getUserConfig().isBot(); // bots can't ask for the topics
 
                     CommunityChatType communityChatType = null;
                     if (communityId != 0 && chat != null) {
