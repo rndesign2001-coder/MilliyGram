@@ -1552,11 +1552,28 @@ public class ContactsController extends BaseController {
         }
     }
 
+    private static final int CONTACT_USERS_PER_TURN = 100;
+
+    /**
+     * MilliyGram: a long contact list was put in one go, which held the main thread for 2 s on a mid-range phone. Now a
+     * part of it per loop turn, so touches and frames get in between; {@code done} runs after the last one.
+     */
+    private void putContactUsers(ArrayList<TLGen_User> users, boolean fromCache, int start, Runnable done) {
+        final int count = users == null ? 0 : users.size();
+        final int end = Math.min(count, start + CONTACT_USERS_PER_TURN);
+        if (start < end) {
+            getMessagesController().putUsers(new ArrayList<>(users.subList(start, end)), fromCache);
+        }
+        if (end < count) {
+            AndroidUtilities.runOnUIThread(() -> putContactUsers(users, fromCache, end, done));
+        } else {
+            done.run();
+        }
+    }
+
     public void processLoadedContacts(final ArrayList<TLGen_Contact> contactsArr, final ArrayList<TLGen_User> usersArr, final int from) {
         //from: 0 - from server, 1 - from db, 2 - from imported contacts
-        AndroidUtilities.runOnUIThread(() -> {
-            getMessagesController().putUsers(usersArr, from == 1);
-
+        AndroidUtilities.runOnUIThread(() -> putContactUsers(usersArr, from == 1, 0, () -> {
             final LongSparseArray<TLGen_User> usersDict = new LongSparseArray<>();
 
             final boolean isEmpty = contactsArr.isEmpty();
@@ -1764,7 +1781,7 @@ public class ContactsController extends BaseController {
                     contactsLoaded = true;
                 }
             });
-        });
+        }));
     }
 
     public boolean isContact(long userId) {
@@ -1786,7 +1803,7 @@ public class ContactsController extends BaseController {
     private void saveContactsLoadTime() {
         try {
             SharedPreferences preferences = MessagesController.getMainSettings(currentAccount);
-            preferences.edit().putLong("lastReloadStatusTime", System.currentTimeMillis()).commit();
+            preferences.edit().putLong("lastReloadStatusTime", System.currentTimeMillis()).apply();
         } catch (Exception e) {
             FileLog.e(e);
         }
